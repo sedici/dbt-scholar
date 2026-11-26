@@ -63,7 +63,6 @@ sources:
           - name: author_orcid
           - name: _load_datetime
             data_tests: [not_null]
-      - name: map_work_concept
       - name: map_work_corresponding_author_id
       - name: map_work_ids
       - name: map_work_primary_location
@@ -86,6 +85,38 @@ sources:
       - name: worktype
 
 models:
+  - name: ldg_openalex_author_topic
+    description: >
+      Relación entre autores y los topics que OpenAlex informa entre sus principales áreas de trabajo.
+      Conserva el conteo de works informado para cada autor y topic en cada carga.
+    config:
+      meta:
+        source_system: openalex
+        model_role: landing
+        grain: author_id + topic_id + _load_datetime
+    columns:
+      - name: author_id
+        description: Identificador del autor en OpenAlex.
+        data_tests: [not_null]
+      - name: topic_id
+        description: Identificador del topic en OpenAlex.
+        data_tests: [not_null]
+      - name: work_count
+        description: Cantidad de works del autor asociados al topic según OpenAlex.
+        data_tests: [not_null]
+      - name: domain_id
+        description: Identificador del dominio al que pertenece el topic.
+      - name: field_id
+        description: Identificador del campo al que pertenece el topic.
+      - name: subfield_id
+        description: Identificador del subcampo al que pertenece el topic.
+      - name: _load_datetime
+        description: Momento de carga de la observación.
+        data_tests: [not_null]
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [author_id, topic_id, _load_datetime]
+
   - name: ldg_openalex_work_authorship
     columns:
       - name: work_id
