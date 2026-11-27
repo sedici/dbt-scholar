@@ -5,9 +5,11 @@
   {% set map_researchproduct_instance_col_names = none %}
 {% endif %}
 
+-- ¿Qué instances asociadas a researchproduct entrega cada fila del lote de OpenAIRE?
 with source as (
   select * from {{ map_researchproduct_instance_relation }}
 ),
+-- ¿Cómo renombra y tipa landing los atributos de cada instance de researchproduct?
 renamed as (
   select
     id::text as researchproduct_id,
@@ -31,6 +33,7 @@ renamed as (
     _load_datetime::timestamp
   from source
 ),
+-- ¿Cómo representa el ghost record una instance desconocida de researchproduct?
 ghost_record as (
   select
     '!UNKNOWN'::text as researchproduct_id,
@@ -51,8 +54,56 @@ ghost_record as (
     '!UNKNOWN'::text as apc_currency,
     '!UNKNOWN'::text as scheme,
     '!UNKNOWN'::text as value,
-    {{ dbt_date.today() }} as _load_datetime
+    {{ ghost_record_load_datetime() }} as _load_datetime
+),
+-- ¿Qué instances de researchproduct y sus atributos se cargan en el esquema ldg_openaire?
+final as (
+  select
+    researchproduct_id,
+    license,
+    publication_date,
+    refereed,
+    type,
+    url,
+    accessright_code,
+    accessright_label,
+    accessright_openaccessroute,
+    accessright_scheme,
+    collectedfrom_key,
+    collectedfrom_value,
+    hostedby_key,
+    hostedby_value,
+    apc_amount,
+    apc_currency,
+    scheme,
+    value,
+    _load_datetime
+  from renamed
+
+  union all
+
+  select
+    researchproduct_id,
+    license,
+    publication_date,
+    refereed,
+    type,
+    url,
+    accessright_code,
+    accessright_label,
+    accessright_openaccessroute,
+    accessright_scheme,
+    collectedfrom_key,
+    collectedfrom_value,
+    hostedby_key,
+    hostedby_value,
+    apc_amount,
+    apc_currency,
+    scheme,
+    value,
+    _load_datetime
+  from ghost_record
 )
-select * from renamed
-union all
-select * from ghost_record
+
+SELECT *
+FROM final

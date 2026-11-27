@@ -5,9 +5,11 @@
   {% set map_researchproduct_subject_col_names = none %}
 {% endif %}
 
+-- ¿Qué subjects asociados a researchproduct entrega cada fila del lote de OpenAIRE?
 with source as (
   select * from {{ map_researchproduct_subject_relation }}
 ),
+-- ¿Cómo renombra y tipa landing los atributos de subject de cada researchproduct?
 renamed as (
   select
     id::text as researchproduct_id,
@@ -17,17 +19,46 @@ renamed as (
     _load_datetime::timestamp
   from source
 ),
+-- ¿Qué subjects con vocabulario distinto de keyword conserva landing?
+filtered as (
+  select
+    researchproduct_id,
+    provenance,
+    subject_scheme,
+    subject_value,
+    _load_datetime
+  from renamed
+  where subject_scheme != 'keyword'
+),
+-- ¿Cómo representa el ghost record un subject desconocido de researchproduct?
 ghost_record as (
   select
     '!UNKNOWN'::text as researchproduct_id,
     '!UNKNOWN'::text as provenance,
     '!UNKNOWN'::text as subject_scheme,
     '!UNKNOWN'::text as subject_value,
-    {{ dbt_date.today() }} as _load_datetime
+    {{ ghost_record_load_datetime() }} as _load_datetime
+),
+-- ¿Qué relaciones entre researchproduct y subject se cargan en el esquema ldg_openaire?
+final as (
+  select
+    researchproduct_id,
+    provenance,
+    subject_scheme,
+    subject_value,
+    _load_datetime
+  from filtered
+
+  union all
+
+  select
+    researchproduct_id,
+    provenance,
+    subject_scheme,
+    subject_value,
+    _load_datetime
+  from ghost_record
 )
 
-select * from renamed
-where subject_scheme != 'keyword'
-union all
-select * from ghost_record
-    
+SELECT *
+FROM final

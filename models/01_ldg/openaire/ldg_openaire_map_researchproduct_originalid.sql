@@ -5,9 +5,11 @@
   {% set map_researchproduct_originalid_col_names = none %}
 {% endif %}
 
+-- ¿Qué identificadores originales asociados a researchproduct entrega cada fila del lote de OpenAIRE?
 with source as (
   select * from {{ map_researchproduct_originalid_relation }}
 ),
+-- ¿Cómo renombra y tipa landing los identificadores originales de researchproduct?
 base as (
   select 
     id::text as researchproduct_id,
@@ -15,13 +17,29 @@ base as (
     _load_datetime::timestamp
  from source
 ),
+-- ¿Cómo representa el ghost record un identificador original desconocido de researchproduct?
 ghost_record as (
   select
     '!UNKNOWN'::text as researchproduct_id,
     '!UNKNOWN'::text as original_id,
-    {{ dbt_date.today() }} as _load_datetime
+    {{ ghost_record_load_datetime() }} as _load_datetime
+),
+-- ¿Qué identificadores originales de researchproduct se cargan en el esquema ldg_openaire?
+final as (
+  select
+    researchproduct_id,
+    original_id,
+    _load_datetime
+  from base
+
+  union all
+
+  select
+    researchproduct_id,
+    original_id,
+    _load_datetime
+  from ghost_record
 )
 
-select * from base
-union all
-select * from ghost_record
+SELECT *
+FROM final

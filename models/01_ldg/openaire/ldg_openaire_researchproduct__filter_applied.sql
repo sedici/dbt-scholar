@@ -1,6 +1,8 @@
+-- ¿Qué filtro de extracción acompaña a cada researchproduct del lote de OpenAIRE?
 with source as (
   select * from {{ source('openaire', 'researchproduct') }}
 ),
+-- ¿Qué relaciones entre researchproduct y filtro de extracción se cargan en el esquema ldg_openaire?
 final as (
   select
     id::text as researchproduct_id,
@@ -10,4 +12,5 @@ final as (
   from source
 )
 
-select * from final
+SELECT *
+FROM final

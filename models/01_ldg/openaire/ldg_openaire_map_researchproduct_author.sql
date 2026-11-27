@@ -5,9 +5,11 @@
   {% set map_researchproduct_author_col_names = none %}
 {% endif %}
 
+-- ¿Qué autorías de researchproduct y qué atributos de author entrega cada fila del lote de OpenAIRE?
 with source as (
   select * from {{ map_researchproduct_author_relation }}
 ),
+-- ¿Cómo renombra y tipa landing los atributos de author asociados a cada researchproduct?
 casted as (
   select
     id::text as researchproduct_id,
@@ -21,6 +23,7 @@ casted as (
     _load_datetime::timestamp
   from source
 ),
+-- ¿Cómo representa el ghost record una autoría desconocida de researchproduct?
 ghost_record as (
   select
     '!UNKNOWN'::text as researchproduct_id,
@@ -31,9 +34,36 @@ ghost_record as (
     '!UNKNOWN'::text as pid_scheme,
     '!UNKNOWN'::text as orcid,
     '!UNKNOWN'::text as pid_provenance,
-    {{ dbt_date.today() }} as _load_datetime
+    {{ ghost_record_load_datetime() }} as _load_datetime
+),
+-- ¿Qué autorías de researchproduct y atributos de author se cargan en el esquema ldg_openaire?
+final as (
+  select
+    researchproduct_id,
+    name,
+    rank,
+    surname,
+    full_name,
+    pid_scheme,
+    orcid,
+    pid_provenance,
+    _load_datetime
+  from casted
+
+  union all
+
+  select
+    researchproduct_id,
+    name,
+    rank,
+    surname,
+    full_name,
+    pid_scheme,
+    orcid,
+    pid_provenance,
+    _load_datetime
+  from ghost_record
 )
 
-SELECT * FROM casted
-union all
-select * from ghost_record
+SELECT *
+FROM final

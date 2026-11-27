@@ -5,9 +5,11 @@
   {% set researchproduct_col_names = none %}
 {% endif %}
 
+-- ¿Qué registros de researchproduct entrega el lote de OpenAIRE?
 with source as (
   select * from {{ researchproduct_relation }}
 ),
+-- ¿Cómo renombra y tipa landing los atributos descriptivos, de acceso, impacto y uso de researchproduct?
 renamed as (
   select
     id::text as researchproduct_id,
@@ -37,6 +39,7 @@ renamed as (
     _load_datetime::timestamp
   from source
 ),
+-- ¿Cómo representa el ghost record un researchproduct desconocido?
 ghost_record as (
   select
     '!UNKNOWN'::text as researchproduct_id,
@@ -63,9 +66,68 @@ ghost_record as (
     '!UNKNOWN'::text as popularity_class,
     -1::int as downloads,
     -1::int as views,
-    {{ dbt_date.today() }} as _load_datetime
+    {{ ghost_record_load_datetime() }} as _load_datetime
+),
+-- ¿Qué registros de researchproduct se cargan en el esquema ldg_openaire?
+final as (
+  select
+    researchproduct_id,
+    open_access_color,
+    publicly_funded,
+    type,
+    main_title,
+    publication_date,
+    publisher,
+    embargo_end_date,
+    is_green,
+    is_in_diamond_journal,
+    language_code,
+    language_label,
+    best_access_right,
+    best_access_right_uri,
+    citation_class,
+    citation_count,
+    impulse,
+    impulse_class,
+    influence,
+    influence_class,
+    popularity,
+    popularity_class,
+    downloads,
+    views,
+    _load_datetime
+  from renamed
+
+  union all
+
+  select
+    researchproduct_id,
+    open_access_color,
+    publicly_funded,
+    type,
+    main_title,
+    publication_date,
+    publisher,
+    embargo_end_date,
+    is_green,
+    is_in_diamond_journal,
+    language_code,
+    language_label,
+    best_access_right,
+    best_access_right_uri,
+    citation_class,
+    citation_count,
+    impulse,
+    impulse_class,
+    influence,
+    influence_class,
+    popularity,
+    popularity_class,
+    downloads,
+    views,
+    _load_datetime
+  from ghost_record
 )
 
-select * from renamed
-union all
-select * from ghost_record
+SELECT *
+FROM final
