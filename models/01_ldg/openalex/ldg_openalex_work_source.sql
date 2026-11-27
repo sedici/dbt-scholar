@@ -1,3 +1,4 @@
+-- ¿Qué relación entre work y source y qué atributos de location entrega cada fila del lote?
 with source as (
     select
         id::text as work_id,
@@ -21,6 +22,7 @@ with source as (
         _load_datetime::timestamp
     from {{ source('openalex', 'map_work_location') }}
 ),
+-- ¿Cómo representa el ghost record una relación desconocida entre work y source?
 ghost_record as (
     select
         '!UNKNOWN'::text as work_id,
@@ -42,8 +44,56 @@ ghost_record as (
         false as source_is_in_doaj,
         false as source_is_oa,
         {{ ghost_record_load_datetime() }} as _load_datetime
+),
+
+-- ¿Qué relaciones entre work y source y qué atributos de location se cargan en el esquema ldg_openalex?
+final as (
+    select
+        work_id,
+        source_id,
+        source_display_name,
+        source_type,
+        source_host_organization,
+        source_host_organization_name,
+        source_is_core,
+        source_issn_l,
+        landing_page_url,
+        license,
+        license_id,
+        pdf_url,
+        version,
+        is_accepted,
+        is_oa,
+        is_published,
+        source_is_in_doaj,
+        source_is_oa,
+        _load_datetime
+    from source
+
+    union all
+
+    select
+        work_id,
+        source_id,
+        source_display_name,
+        source_type,
+        source_host_organization,
+        source_host_organization_name,
+        source_is_core,
+        source_issn_l,
+        landing_page_url,
+        license,
+        license_id,
+        pdf_url,
+        version,
+        is_accepted,
+        is_oa,
+        is_published,
+        source_is_in_doaj,
+        source_is_oa,
+        _load_datetime
+    from ghost_record
 )
 
-select * from source
-union all
-select * from ghost_record
+SELECT *
+FROM final

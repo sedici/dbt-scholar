@@ -5,6 +5,7 @@
   {% set map_work_authorship_col_names = none %}
 {% endif %}
 
+-- ¿Qué identificadores y atributos de authorship entrega cada fila del lote de OpenAlex?
 with source as (
     select
         work_id,
@@ -16,6 +17,7 @@ with source as (
     from {{ map_work_authorship_relation }}
 ),
 
+-- ¿Cómo normaliza landing los atributos y compone el identificador de authorship?
 normalized as (
     select
         {{ normalize_text('work_id') }} as work_id,
@@ -34,6 +36,7 @@ normalized as (
     from source
 ),
 
+-- ¿Qué ocurrencias únicas de authorship conserva landing?
 deduplicated as (
     select distinct
         work_id,
@@ -46,6 +49,7 @@ deduplicated as (
     from normalized
 ),
 
+-- ¿Cómo representa el ghost record una authorship desconocida?
 ghost_record as (
     select
         '!UNKNOWN'::text as work_id,
@@ -61,8 +65,32 @@ ghost_record as (
             '!UNKNOWN'::text
         ) as authorship_id,
         {{ ghost_record_load_datetime() }} as _load_datetime
+),
+
+-- ¿Qué relaciones de authorship entre work y author se cargan en el esquema ldg_openalex?
+final as (
+    select
+        work_id,
+        author_id,
+        author_display_name,
+        author_orcid,
+        author_position,
+        authorship_id,
+        _load_datetime
+    from deduplicated
+
+    union all
+
+    select
+        work_id,
+        author_id,
+        author_display_name,
+        author_orcid,
+        author_position,
+        authorship_id,
+        _load_datetime
+    from ghost_record
 )
 
-select * from deduplicated
-union all
-select * from ghost_record
+SELECT *
+FROM final

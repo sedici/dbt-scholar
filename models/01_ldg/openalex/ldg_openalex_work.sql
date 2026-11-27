@@ -5,9 +5,11 @@
   {% set work_col_names = none %}
 {% endif %}
 
+-- ¿Qué registros de work entrega el lote de OpenAlex?
 with source as (
   select * from {{ work_relation }}
 ),
+-- ¿Qué atributos bibliográficos, métricas, datos de acceso, topics y locations de work conserva y tipa landing?
 renamed as (
   select
     id::text as work_id,
@@ -103,6 +105,7 @@ renamed as (
     _load_datetime::timestamp
   from source
 ),
+-- ¿Cómo representa el ghost record un work desconocido?
 ghost_record as (
   select
     '!UNKNOWN'::text as work_id,
@@ -196,7 +199,111 @@ ghost_record as (
     '!UNKNOWN'::text as best_oa_location_source_issn_l,
     '!UNKNOWN'::text as best_oa_location_source_type,
     {{ ghost_record_load_datetime() }} as _load_datetime
+),
+
+-- ¿Qué registros reúnen los works del lote y el ghost record?
+combined as (
+  select * from renamed
+  union all
+  select * from ghost_record
+),
+
+-- ¿Qué registros de work se cargan en el esquema ldg_openalex?
+final as (
+  select
+    work_id,
+    title,
+    display_name,
+    publication_year,
+    publication_date,
+    language,
+    type,
+    type_crossref,
+    countries_distinct_count,
+    institutions_distinct_count,
+    fwci,
+    has_fulltext,
+    fulltext_origin,
+    cited_by_count,
+    is_retracted,
+    is_paratext,
+    locations_count,
+    referenced_works_count,
+    cited_by_api_url,
+    updated_date,
+    created_date,
+    doi,
+    mag,
+    openalex,
+    pmcid,
+    pmid,
+    primary_location_is_accepted,
+    primary_location_is_oa,
+    primary_location_is_published,
+    primary_location_landing_page_url,
+    primary_location_license,
+    primary_location_license_id,
+    primary_location_pdf_url,
+    primary_location_version,
+    primary_location_source_id,
+    primary_location_source_type,
+    primary_location_source_display_name,
+    primary_location_source_host_organization,
+    primary_location_source_host_organization_name,
+    primary_location_source_is_core,
+    primary_location_source_is_in_doaj,
+    primary_location_source_is_indexed_in_scopus,
+    primary_location_source_is_oa,
+    primary_location_source_issn_l,
+    any_repository_has_fulltext,
+    is_oa,
+    oa_status,
+    oa_url,
+    apc_list_currency,
+    apc_list_value,
+    apc_list_value_usd,
+    apc_paid_currency,
+    apc_paid_value,
+    apc_paid_value_usd,
+    citation_normalized_percentile_is_in_top_10_percent,
+    citation_normalized_percentile_is_in_top_1_percent,
+    citation_normalized_percentile_value,
+    cited_by_percentile_year_max,
+    cited_by_percentile_year_min,
+    biblio_first_page,
+    biblio_issue,
+    biblio_last_page,
+    biblio_volume,
+    primarytopic_display_name,
+    primarytopic_id,
+    primarytopic_score,
+    primarytopic_domain_display_name,
+    primarytopic_domain_id,
+    primarytopic_field_display_name,
+    primarytopic_field_id,
+    primarytopic_subfield_display_name,
+    primarytopic_subfield_id,
+    best_oa_location_is_accepted,
+    best_oa_location_is_oa,
+    best_oa_location_is_published,
+    best_oa_location_landing_page_url,
+    best_oa_location_license,
+    best_oa_location_license_id,
+    best_oa_location_pdf_url,
+    best_oa_location_version,
+    best_oa_location_source_id,
+    best_oa_location_source_display_name,
+    best_oa_location_source_host_organization,
+    best_oa_location_source_host_organization_name,
+    best_oa_location_source_is_core,
+    best_oa_location_source_is_in_doaj,
+    best_oa_location_source_is_indexed_in_scopus,
+    best_oa_location_source_is_oa,
+    best_oa_location_source_issn_l,
+    best_oa_location_source_type,
+    _load_datetime
+  from combined
 )
-select * from renamed
-union all
-select * from ghost_record
+
+SELECT *
+FROM final

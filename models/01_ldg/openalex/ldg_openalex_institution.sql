@@ -1,6 +1,8 @@
+-- ¿Qué registros de institution entrega el lote de OpenAlex?
 with source as (
     select * from {{ source('openalex', 'institution') }}
 ),
+-- ¿Qué registros distintos de institution conserva landing y cómo tipa sus atributos?
 renamed as (
     select distinct
         id as institution_id,
@@ -36,6 +38,7 @@ renamed as (
         _load_datetime::timestamp
     from source
 ),
+-- ¿Cómo representa el ghost record una institution desconocida?
 ghost_record as (
     select
         '!UNKNOWN' as institution_id,
@@ -54,8 +57,50 @@ ghost_record as (
         '!UNKNOWN' as created_date,
         '1900-01-01'::timestamp as extract_datetime,
         {{ ghost_record_load_datetime() }} as _load_datetime
+),
+
+-- ¿Qué registros de institution se cargan en el esquema ldg_openalex?
+final as (
+    select
+        institution_id,
+        ror,
+        display_name,
+        country_code,
+        type,
+        type_id,
+        homepage_url,
+        image_url,
+        image_thumbnail_url,
+        works_count,
+        is_super_system,
+        works_api_url,
+        updated_date,
+        created_date,
+        extract_datetime,
+        _load_datetime
+    from renamed
+
+    union all
+
+    select
+        institution_id,
+        ror,
+        display_name,
+        country_code,
+        type,
+        type_id,
+        homepage_url,
+        image_url,
+        image_thumbnail_url,
+        works_count,
+        is_super_system,
+        works_api_url,
+        updated_date,
+        created_date,
+        extract_datetime,
+        _load_datetime
+    from ghost_record
 )
 
-select * from renamed
-union all
-select * from ghost_record
+SELECT *
+FROM final
