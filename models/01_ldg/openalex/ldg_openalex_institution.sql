@@ -53,7 +53,7 @@ ghost_record as (
         '!UNKNOWN' as updated_date,
         '!UNKNOWN' as created_date,
         '1900-01-01'::timestamp as extract_datetime,
-        {{ dbt_date.today() }} as _load_datetime
+        {{ ghost_record_load_datetime() }} as _load_datetime
 )
 
 select * from renamed

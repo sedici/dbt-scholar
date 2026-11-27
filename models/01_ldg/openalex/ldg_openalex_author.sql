@@ -34,7 +34,7 @@ ghost_record as (
         -1::int as cited_by_count,
         '1900-01-01'::timestamp as updated_date,
         '1900-01-01'::timestamp as created_date,
-        {{ dbt_date.today() }} as _load_datetime
+        {{ ghost_record_load_datetime() }} as _load_datetime
 )
 
 select * from casted

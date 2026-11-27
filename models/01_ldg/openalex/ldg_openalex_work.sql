@@ -195,7 +195,7 @@ ghost_record as (
     false as best_oa_location_source_is_oa,
     '!UNKNOWN'::text as best_oa_location_source_issn_l,
     '!UNKNOWN'::text as best_oa_location_source_type,
-    {{ dbt_date.today() }} as _load_datetime
+    {{ ghost_record_load_datetime() }} as _load_datetime
 )
 select * from renamed
 union all

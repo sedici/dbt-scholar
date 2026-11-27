@@ -67,3 +67,16 @@
 - Evitar calificativos subjetivos cuando puedan reemplazarse por la regla aplicada.
 - En modelos organizados mediante CTE, llamar `final` a la CTE que define el contrato de salida.
 - Terminar esos modelos con `SELECT * FROM final`.
+- En `01_ldg`, formular preguntas estructurales y reservar las preguntas
+  interpretativas para las capas analíticas.
+- Usar los nombres canónicos de las entidades de cada fuente, como `author`,
+  `work`, `institution`, `topic`, `researchproduct` y `record`.
+- Hacer que la pregunta de cada CTE justifique su transformación: origen y
+  campos recibidos, tipado, normalización, filtrado, deduplicación o
+  representación del ghost record.
+- En la pregunta de la CTE `final`, expresar qué representa cada fila, qué
+  entidades o relaciones intervienen y en qué esquema se carga el resultado.
+- Evitar preguntas finales genéricas como "¿qué expone landing para su
+  modelado posterior?".
+- Por ejemplo: "¿Qué relaciones de afiliación entre `author` e `institution`
+  por año se cargan en el esquema `ldg_openalex`?".

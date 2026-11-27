@@ -1,4 +1,4 @@
--- ¿Qué relaciones entre autores y topics fueron cargadas desde OpenAlex?
+-- ¿Qué identificadores de author y topic y qué atributos asociados entrega cada fila del lote?
 WITH source AS (
     SELECT
         id AS author_id,
@@ -11,7 +11,7 @@ WITH source AS (
     FROM {{ source('openalex', 'map_author_topic') }}
 ),
 
--- ¿Qué tipos conforman el contrato landing de la relación autor-topic?
+-- ¿Cómo tipa landing los identificadores, el conteo de works y la jerarquía del topic?
 casted AS (
     SELECT
         author_id::text AS author_id,
@@ -24,7 +24,7 @@ casted AS (
     FROM source
 ),
 
--- ¿Qué registro técnico representa una relación autor-topic desconocida?
+-- ¿Cómo representa el ghost record una relación desconocida entre author y topic?
 ghost_record AS (
     SELECT
         '!UNKNOWN'::text AS author_id,
@@ -33,10 +33,10 @@ ghost_record AS (
         '!UNKNOWN'::text AS domain_id,
         '!UNKNOWN'::text AS field_id,
         '!UNKNOWN'::text AS subfield_id,
-        {{ dbt_date.today() }} AS _load_datetime
+        {{ ghost_record_load_datetime() }} AS _load_datetime
 ),
 
--- ¿Qué relaciones autor-topic expone landing para su modelado posterior?
+-- ¿Qué identificadores de author y topic, atributos del topic y atributos de su relación expone landing?
 final AS (
     SELECT
         author_id,

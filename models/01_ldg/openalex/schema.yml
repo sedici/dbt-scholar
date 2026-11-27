@@ -85,6 +85,49 @@ sources:
       - name: worktype
 
 models:
+  - name: ldg_openalex_author_institution
+    description: >
+      Ocurrencias de relaciones entre autores e instituciones informadas por OpenAlex.
+      Conserva las repeticiones presentes en el lote de origen.
+    config:
+      meta:
+        source_system: openalex
+        model_role: landing
+    columns:
+      - name: author_id
+        description: Identificador del autor en OpenAlex cuando la autoría lo informa.
+      - name: institution_id
+        description: Identificador de la institución en OpenAlex cuando la autoría lo informa.
+      - name: _load_datetime
+        description: Momento de carga de la relación.
+        data_tests: [not_null]
+
+  - name: ldg_openalex_author_institution_year
+    description: >
+      Años de afiliación informados por OpenAlex para cada relación entre autor e institución.
+      Aunque la columna de origen se denomina `years`, cada fila conserva un único año.
+    config:
+      meta:
+        source_system: openalex
+        model_role: landing
+        grain: author_id + institution_id + years + _load_datetime
+    columns:
+      - name: author_id
+        description: Identificador del autor en OpenAlex.
+        data_tests: [not_null]
+      - name: institution_id
+        description: Identificador de la institución en OpenAlex.
+        data_tests: [not_null]
+      - name: years
+        description: Año individual en el que OpenAlex informa la afiliación.
+        data_tests: [not_null]
+      - name: _load_datetime
+        description: Momento de carga de la observación.
+        data_tests: [not_null]
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [author_id, institution_id, years, _load_datetime]
+
   - name: ldg_openalex_author_topic
     description: >
       Relación entre autores y los topics que OpenAlex informa entre sus principales áreas de trabajo.
@@ -116,6 +159,72 @@ models:
     data_tests:
       - dbt_utils.unique_combination_of_columns:
           combination_of_columns: [author_id, topic_id, _load_datetime]
+
+  - name: ldg_openalex_work_institution
+    description: >
+      Ocurrencias de relaciones entre works e instituciones informadas en sus autorías por OpenAlex.
+      Conserva los atributos institucionales observados junto con cada relación.
+      Conserva las repeticiones presentes en el lote de origen.
+    config:
+      meta:
+        source_system: openalex
+        model_role: landing
+    columns:
+      - name: work_id
+        description: Identificador del work en OpenAlex.
+        data_tests: [not_null]
+      - name: institution_id
+        description: Identificador de la institución en OpenAlex cuando la autoría lo informa.
+      - name: country_code
+        description: Código de país informado para la institución.
+      - name: display_name
+        description: Nombre de la institución informado en la autoría.
+      - name: ror
+        description: ROR informado para la institución.
+      - name: type
+        description: Tipo de institución informado por OpenAlex.
+      - name: _load_datetime
+        description: Momento de carga de la relación.
+        data_tests: [not_null]
+
+  - name: ldg_openalex_work_topic
+    description: >
+      Relación entre works y topics informada por OpenAlex.
+      Conserva el score de la asignación y la jerarquía descriptiva de cada topic.
+    config:
+      meta:
+        source_system: openalex
+        model_role: landing
+        grain: work_id + topic_id + _load_datetime
+    columns:
+      - name: work_id
+        description: Identificador del work en OpenAlex.
+        data_tests: [not_null]
+      - name: topic_id
+        description: Identificador del topic en OpenAlex.
+        data_tests: [not_null]
+      - name: display_name
+        description: Nombre del topic.
+      - name: score
+        description: Score asignado por OpenAlex al topic para el work.
+      - name: domain_display_name
+        description: Nombre del dominio al que pertenece el topic.
+      - name: domain_id
+        description: Identificador del dominio del topic.
+      - name: field_display_name
+        description: Nombre del campo al que pertenece el topic.
+      - name: field_id
+        description: Identificador del campo del topic.
+      - name: subfield_display_name
+        description: Nombre del subcampo al que pertenece el topic.
+      - name: subfield_id
+        description: Identificador del subcampo del topic.
+      - name: _load_datetime
+        description: Momento de carga de la relación.
+        data_tests: [not_null]
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [work_id, topic_id, _load_datetime]
 
   - name: ldg_openalex_work_authorship
     columns:

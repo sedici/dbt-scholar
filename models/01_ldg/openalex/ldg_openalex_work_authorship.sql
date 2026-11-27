@@ -60,7 +60,7 @@ ghost_record as (
             '!UNKNOWN'::text,
             '!UNKNOWN'::text
         ) as authorship_id,
-        {{ dbt_date.today() }} as _load_datetime
+        {{ ghost_record_load_datetime() }} as _load_datetime
 )
 
 select * from deduplicated
