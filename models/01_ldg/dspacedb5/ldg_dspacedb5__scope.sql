@@ -1,25 +1,24 @@
-WITH context AS (
+-- ¿Qué contexto de procedencia, institución, extracción y carga recibe dbt desde Kedro?
+WITH extract_context AS (
     SELECT
-        REGEXP_REPLACE(
-            LOWER(TRIM('{{ required_var("dspacedb5_base_url") }}'::text)),
-            '^https?://',
-            ''
-        )::text AS base_url,
-        REGEXP_REPLACE(
-            LOWER(TRIM('{{ required_var("dspacedb5_source_label") }}'::text)),
-            '^https?://',
-            ''
-        )::text AS source_label,
-        '{{ required_var("dspacedb5_institution_ror") }}'::text AS institution_ror,
-        COALESCE(
-            NULLIF('{{ var("dspacedb5_extract_datetime", "") }}', '')::timestamp,
-            CURRENT_DATE::timestamp
-        )::timestamp AS extract_datetime,
-        COALESCE(
-            NULLIF('{{ var("dspacedb5_load_datetime", "") }}', '')::timestamp,
-            CURRENT_TIMESTAMP::timestamp
-        )::timestamp AS load_datetime
+        base_url::text AS base_url,
+        source_label::text AS source_label,
+        institution_ror::text AS institution_ror,
+        extract_datetime::timestamp AS extract_datetime,
+        load_datetime::timestamp AS load_datetime
+    FROM {{ source('dspacedb5', 'extract_context') }}
+),
+
+-- ¿Qué contexto compartido por las tablas del snapshot DSpace 5 se carga en el esquema ldg_dspacedb5?
+final AS (
+    SELECT
+        base_url,
+        source_label,
+        institution_ror,
+        extract_datetime,
+        load_datetime
+    FROM extract_context
 )
 
 SELECT *
-FROM context
+FROM final

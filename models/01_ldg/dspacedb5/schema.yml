@@ -2,7 +2,9 @@ version: 2
 
 sources:
   - name: dspacedb5
-    description: 'DSpace 5 dump cargado manualmente para la rama dspacedb5'
+    description: >
+      Tablas de un snapshot DSpace 5 extraídas y cargadas por Kedro.
+      Cada tabla conserva el contexto de la misma ejecución de extracción y carga.
     schema: ldg_dspacedb5
     tables:
       - name: bitstream
@@ -13,6 +15,7 @@ sources:
       - name: community2collection
       - name: community2community
       - name: eperson
+      - name: extract_context
       - name: handle
       - name: item
       - name: item2bundle
@@ -24,9 +27,8 @@ models:
   # ldg: castea el dump vigente, agrega registro nulo y scope del batch. No calcula BK/HK DV.
   - name: ldg_dspacedb5__scope
     description: >
-      Contexto de integración del batch DSpace 5. Fuente única para scope, extracción
-      y carga del dump vigente. Ejemplo:
-      `dbt run --select models/01_ldg/dspacedb5 --vars '{dspacedb5_source_label: "sedici", dspacedb5_base_url: "sedici.unlp.edu.ar", dspacedb5_institution_ror: "https://ror.org/01tjs6929", dspacedb5_extract_datetime: "2026-06-22", dspacedb5_load_datetime: "2026-06-22 10:30:00"}'`
+      Contexto de procedencia, institución, extracción y carga del snapshot DSpace 5.
+      Recibe de Kedro los valores compartidos por las tablas del mismo snapshot.
     columns:
       - name: base_url
         data_tests: [not_null]

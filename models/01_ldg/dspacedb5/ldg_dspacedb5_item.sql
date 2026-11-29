@@ -1,6 +1,8 @@
+-- ¿Qué registros de item entrega el lote de DSpace 5?
 WITH source AS (
   SELECT * FROM {{ source('dspacedb5', 'item') }}
 ),
+-- ¿Qué contexto de procedencia, institución, extracción y carga corresponde al lote?
 scope AS (
   SELECT
     source_label,
@@ -10,6 +12,7 @@ scope AS (
     load_datetime
   FROM {{ ref('ldg_dspacedb5__scope') }}
 ),
+-- ¿Cómo renombra y tipa landing los atributos de item?
 renamed AS (
   SELECT
     item_id::integer AS item_id,
@@ -21,6 +24,7 @@ renamed AS (
     discoverable::boolean AS discoverable
   FROM source
 ),
+-- ¿Cómo representa el ghost record un item desconocido?
 ghost_record AS (
   SELECT
     -1::integer AS item_id,
@@ -31,6 +35,7 @@ ghost_record AS (
     -1::integer AS owning_collection,
     false::boolean AS discoverable
 ),
+-- ¿Qué registros reúnen los items del lote y el ghost record?
 base AS (
   SELECT
     renamed.*
@@ -40,9 +45,16 @@ base AS (
     ghost_record.*
   FROM ghost_record
 ),
+-- ¿Qué registros de item y su contexto de carga se cargan en el esquema ldg_dspacedb5?
 final AS (
   SELECT
-    base.*,
+    base.item_id,
+    base.submitter_id,
+    base.in_archive,
+    base.withdrawn,
+    base.last_modified,
+    base.owning_collection,
+    base.discoverable,
     CASE WHEN base.item_id = -1 THEN '!UNKNOWN' ELSE scope.source_label END AS source_label,
     CASE WHEN base.item_id = -1 THEN '!UNKNOWN' ELSE scope.institution_ror END AS institution_ror,
     CASE WHEN base.item_id = -1 THEN '!UNKNOWN' ELSE scope.base_url END AS base_url,
@@ -52,4 +64,5 @@ final AS (
   CROSS JOIN scope
 )
 
-SELECT * FROM final
+SELECT *
+FROM final

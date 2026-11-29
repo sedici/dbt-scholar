@@ -1,10 +1,13 @@
+-- ¿Qué relaciones entre bundle y bitstream entrega el lote de DSpace 5?
 WITH source AS (
   SELECT * FROM {{ source('dspacedb5', 'bundle2bitstream') }}
 ),
+-- ¿Qué contexto de procedencia, institución, extracción y carga corresponde al lote?
 scope AS (
   SELECT source_label, institution_ror, base_url, extract_datetime, load_datetime
   FROM {{ ref('ldg_dspacedb5__scope') }}
 ),
+-- ¿Cómo renombra y tipa landing la relación entre bundle y bitstream?
 renamed AS (
   SELECT
     id::bigint AS id,
@@ -13,6 +16,7 @@ renamed AS (
     bitstream_order::integer AS bitstream_order
   FROM source
 ),
+-- ¿Cómo representa el ghost record una relación desconocida entre bundle y bitstream?
 ghost_record AS (
   SELECT
     -1::bigint AS id,
@@ -20,6 +24,7 @@ ghost_record AS (
     -1::integer AS bitstream_id,
     -1::integer AS bitstream_order
 ),
+-- ¿Qué relaciones reúnen el lote y el ghost record?
 base AS (
   SELECT
     renamed.*
@@ -29,9 +34,13 @@ base AS (
     ghost_record.*
   FROM ghost_record
 ),
+-- ¿Qué relaciones entre bundle y bitstream y su contexto de carga se cargan en el esquema ldg_dspacedb5?
 final AS (
   SELECT
-    base.*,
+    base.id,
+    base.bundle_id,
+    base.bitstream_id,
+    base.bitstream_order,
     CASE WHEN base.id = -1 THEN '!UNKNOWN' ELSE scope.source_label END AS source_label,
     CASE WHEN base.id = -1 THEN '!UNKNOWN' ELSE scope.institution_ror END AS institution_ror,
     CASE WHEN base.id = -1 THEN '!UNKNOWN' ELSE scope.base_url END AS base_url,
@@ -41,4 +50,5 @@ final AS (
   CROSS JOIN scope
 )
 
-SELECT * FROM final
+SELECT *
+FROM final

@@ -301,14 +301,6 @@ vars:
     dspacedb_base_url: "digital.cic.gba.gob.ar"
     dspacedb_institution_ror: "https://ror.org/02s7sax82"
 
-    # Valores requeridos para dumps `dspacedb5`.
-    # Deben pisarse por CLI con `--vars`.
-    dspacedb5_base_url: "__REQUIRED__"
-    dspacedb5_source_label: "__REQUIRED__"
-    dspacedb5_institution_ror: "__REQUIRED__"
-    dspacedb5_extract_datetime: ""
-    dspacedb5_load_datetime: ""
-
     # Ejemplo oai con conicet:
     oai_repository_identifier: "ri.conicet.gov.ar"
     oai_institution_ror: "https://ror.org/03cqe8w59"
