@@ -277,29 +277,6 @@ models:
       - name: ordered_text_values
         description: Valores textuales no vacíos del campo concatenados en orden.
 
-  - name: fct_unlp_sedici_eperson
-    description: >
-      Hecho institucional de usuarios `eperson` del DSpace 5 de SEDICI/UNLP,
-      enriquecido con actividad de envío a partir de `submitter_id`.
-    columns:
-      - name: eperson_hk
-        description: Hash key estable del usuario dentro del scope UNLP.
-        data_tests: [not_null, unique]
-      - name: eperson_id
-        description: ID original del usuario en DSpace 5.
-        data_tests: [not_null]
-      - name: email
-        description: Email del usuario.
-      - name: netid
-        description: NetID del usuario cuando existe.
-      - name: submitter_flag
-        description: Indica si el usuario aparece como submitter de al menos un ítem.
-        data_tests: [not_null]
-      - name: first_item_submission_date
-        description: Primera fecha observada de envío de un ítem por el usuario.
-      - name: last_item_submission_date
-        description: Última fecha observada de envío de un ítem por el usuario.
-
   - name: fct_unlp_sedici_root_community_summary
     description: >
       Resumen agregado por comunidad raíz del universo SEDICI/UNLP, útil para

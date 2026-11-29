@@ -14,7 +14,6 @@ sources:
       - name: community
       - name: community2collection
       - name: community2community
-      - name: eperson
       - name: extract_context
       - name: handle
       - name: item
