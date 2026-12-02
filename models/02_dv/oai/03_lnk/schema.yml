@@ -1,0 +1,35 @@
+version: 2
+
+models:
+  - name: link_oai_record_creator
+    description: Registra cada relación entre un record OAI y un valor `dc.creator`.
+
+  - name: link_oai_record_description
+    description: Registra cada relación entre un record OAI y un valor `dc.description`.
+
+  - name: link_oai_record_format
+    description: Registra cada relación entre un record OAI y un valor `dc.format`.
+
+  - name: link_oai_record_identifier
+    description: Registra cada relación entre un record OAI y un valor `dc.identifier`.
+
+  - name: link_oai_record_language
+    description: Registra cada relación entre un record OAI y un valor `dc.language`.
+
+  - name: link_oai_record_publisher
+    description: Registra cada relación entre un record OAI y un valor `dc.publisher`.
+
+  - name: link_oai_record_relation
+    description: Registra cada relación entre un record OAI y un valor `dc.relation`.
+
+  - name: link_oai_record_right
+    description: Registra cada relación entre un record OAI y un valor `dc.right`.
+
+  - name: link_oai_record_set
+    description: Registra cada relación entre un record OAI y un set.
+
+  - name: link_oai_record_subject
+    description: Registra cada relación entre un record OAI y un valor `dc.subject`.
+
+  - name: link_oai_record_type
+    description: Registra cada relación entre un record OAI y un valor `dc.type`.

@@ -1,14 +1,20 @@
 version: 2
 
 models:
+  - name: sat_oai_record
+    description: >
+      Conserva la historia del título, la fecha seleccionada y el contexto de
+      cada record OAI.
+
+  - name: sat_oai_record__extract
+    description: >
+      Conserva las observaciones de extracción de cada record, incluido el
+      repositorio y la institución asociados.
+
   - name: sat_oai_repository_set
     description: >
-      Conserva la historia descriptiva de cada set dentro de su repositorio:
-      el nombre informado por `ListSets` y el contexto institucional de la
-      extracción.
-    data_tests:
-      - dbt_utils.unique_combination_of_columns:
-          combination_of_columns: [set_hk, load_datetime]
+      Conserva la historia descriptiva de cada set dentro de su repositorio,
+      incluido el nombre informado por `ListSets` y el contexto de extracción.
     columns:
       - name: set_hk
         description: Clave hash de la identidad registrada en el Hub.
@@ -21,8 +27,7 @@ models:
         description: Nombre legible informado por `ListSets`.
         data_tests: [not_null]
       - name: institution_ror
-        description: >
-          Identificador ROR de la institución asociada con la extracción.
+        description: Identificador ROR asociado con la extracción.
         data_tests: [not_null]
       - name: base_url
         description: URL base del endpoint OAI-PMH consultado.
@@ -34,4 +39,10 @@ models:
         description: Fecha y hora de carga de la observación en landing.
         data_tests: [not_null]
       - name: source
-        description: Fuente institucional en la que se observó el set.
+        description: Fuente en la que se observó el set.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [set_hk, load_datetime]
+
+  - name: sat_oai_set
+    description: Conserva la historia del nombre informado para cada `setSpec`.

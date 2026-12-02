@@ -3,56 +3,89 @@ version: 2
 models:
   - name: stg_oai_repository_sets
     description: >
-      Prepara las observaciones de sets OAI-PMH para su ingesta en Data Vault.
-      Define una clave de negocio compuesta por el repositorio y `setSpec`, y
-      conserva el contexto técnico e institucional de cada extracción.
+      Prepara cada set OAI-PMH con una identidad compuesta por el repositorio
+      y su `setSpec`, además del contexto de la extracción.
+    columns:
+      - name: set_hk
+        description: Clave hash derivada del repositorio y el identificador del set.
+        data_tests: [not_null]
+      - name: repository_identifier
+        description: Identificador del repositorio OAI-PMH que expone el set.
+        data_tests: [not_null]
+      - name: set_id
+        description: Identificador `setSpec` informado por el repositorio.
+        data_tests: [not_null]
+      - name: set_name
+        description: Nombre informado por `ListSets`.
+      - name: institution_ror
+        description: Identificador ROR asociado con la extracción.
+      - name: source
+        description: Fuente en la que se observó el set.
+      - name: load_datetime
+        description: Fecha y hora de carga del batch en landing.
+        data_tests: [not_null]
+      - name: effective_from
+        description: Fecha y hora de extracción del directorio de sets.
+        data_tests: [not_null]
     data_tests:
       - dbt_utils.unique_combination_of_columns:
           combination_of_columns: [set_hk, extract_datetime]
-    columns:
-      - name: set_hk
-        description: >
-          Clave hash que identifica un set dentro del repositorio que lo
-          expone.
-        data_tests: [not_null]
-      - name: repository_identifier
-        description: >
-          Identificador del repositorio OAI-PMH que expone el set.
-        data_tests: [not_null]
-      - name: set_id
-        description: >
-          Identificador `setSpec` informado por el repositorio.
-        data_tests: [not_null]
-      - name: set_name
-        description: Nombre legible informado por `ListSets`.
-      - name: institution_ror
-        description: >
-          Identificador ROR de la institución asociada con la extracción.
-      - name: source
-        description: >
-          Clave de la fuente institucional desde la cual se obtuvo el set.
-      - name: load_datetime
-        description: Fecha y hora en que Kedro cargó el batch en landing.
-        data_tests: [not_null]
-      - name: effective_from
-        description: Fecha y hora en que se extrajo el directorio de sets.
-        data_tests: [not_null]
 
   - name: stg_oai_record__extract
     description: >
-      Staging model de eventos de extracción de registros OAI. Construye `extract_cdk`
-      como business key hasheada para identificar cada observación del registro en
-      una extracción determinada y en un repositorio determinado.
+      Prepara cada observación de extracción de un record OAI e identifica el
+      repositorio y el momento en que fue recuperado.
     columns:
       - name: extract_cdk
         description: >
-          Hash key del evento de extracción por registro, fecha de extracción y
-          contexto de repositorio.
+          Clave hash de la observación definida por el record, la extracción y
+          el repositorio.
       - name: repository_identifier
-        description: Identificador del repositorio propagado desde landing.
+        description: Identificador del repositorio que entregó el record.
       - name: institution_ror
-        description: ROR institucional propagado desde landing.
-  - name: stg_oai_record_formats
+        description: Identificador ROR asociado con la extracción.
+
+  - name: stg_oai_records
     description: >
-      Normaliza `dc:format` y calcula las claves hash del formato y de su
-      relación con el registro OAI.
+      Prepara la identidad y los atributos escalares de cada record OAI para
+      su historización.
+
+  - name: stg_oai_sets
+    description: >
+      Prepara la identidad de cada set OAI a partir de su `setSpec` y calcula
+      la huella de sus atributos descriptivos.
+
+  - name: stg_oai_record_creators
+    description: Prepara cada relación entre un record OAI y un valor `dc.creator`.
+
+  - name: stg_oai_record_descriptions
+    description: Prepara cada relación entre un record OAI y un valor `dc.description`.
+
+  - name: stg_oai_record_formats
+    description: Prepara cada relación entre un record OAI y un valor `dc.format`.
+
+  - name: stg_oai_record_identifiers
+    description: Prepara cada relación entre un record OAI y un valor `dc.identifier`.
+
+  - name: stg_oai_record_languages
+    description: Prepara cada relación entre un record OAI y un valor `dc.language`.
+
+  - name: stg_oai_record_publishers
+    description: Prepara cada relación entre un record OAI y un valor `dc.publisher`.
+
+  - name: stg_oai_record_relations
+    description: Prepara cada relación entre un record OAI y un valor `dc.relation`.
+
+  - name: stg_oai_record_rights
+    description: Prepara cada relación entre un record OAI y un valor `dc.right`.
+
+  - name: stg_oai_record_sets
+    description: >
+      Prepara cada relación entre un record OAI y un set informado por
+      `ListRecords`.
+
+  - name: stg_oai_record_subjects
+    description: Prepara cada relación entre un record OAI y un valor `dc.subject`.
+
+  - name: stg_oai_record_types
+    description: Prepara cada relación entre un record OAI y un valor `dc.type`.

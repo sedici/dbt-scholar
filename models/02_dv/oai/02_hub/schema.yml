@@ -1,17 +1,16 @@
 version: 2
 
 models:
+  - name: hub_oai_record
+    description: Registra la identidad de cada record a partir de su identificador OAI-PMH.
+
   - name: hub_oai_repository_set
     description: >
-      Registra las identidades de los sets OAI-PMH. Su clave de negocio es
-      `repository_identifier + set_id`.
-    data_tests:
-      - dbt_utils.unique_combination_of_columns:
-          combination_of_columns: [repository_identifier, set_id]
+      Registra la identidad de cada set mediante el repositorio que lo expone
+      y su `setSpec`.
     columns:
       - name: set_hk
-        description: >
-          Clave hash derivada del repositorio y del identificador del set.
+        description: Clave hash derivada del repositorio y el identificador del set.
         data_tests: [not_null, unique]
       - name: repository_identifier
         description: Identificador del repositorio OAI-PMH que expone el set.
@@ -22,4 +21,40 @@ models:
       - name: load_datetime
         description: Primera fecha de carga observada para la identidad.
       - name: source
-        description: Fuente institucional en la que se observó la identidad.
+        description: Fuente en la que se observó la identidad.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [repository_identifier, set_id]
+
+  - name: hub_oai_set
+    description: Registra la identidad de cada set a partir de su `setSpec`.
+
+  - name: hub_oai_creator
+    description: Registra cada valor distinto de `dc.creator`.
+
+  - name: hub_oai_description
+    description: Registra cada valor distinto de `dc.description`.
+
+  - name: hub_oai_format
+    description: Registra cada valor distinto de `dc.format`.
+
+  - name: hub_oai_identifier
+    description: Registra cada valor distinto de `dc.identifier`.
+
+  - name: hub_oai_language
+    description: Registra cada valor distinto de `dc.language`.
+
+  - name: hub_oai_publisher
+    description: Registra cada valor distinto de `dc.publisher`.
+
+  - name: hub_oai_relation
+    description: Registra cada valor distinto de `dc.relation`.
+
+  - name: hub_oai_right
+    description: Registra cada valor distinto de `dc.right`.
+
+  - name: hub_oai_subject
+    description: Registra cada valor distinto de `dc.subject`.
+
+  - name: hub_oai_type
+    description: Registra cada valor distinto de `dc.type`.
