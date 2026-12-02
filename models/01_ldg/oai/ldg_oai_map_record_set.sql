@@ -1,9 +1,11 @@
 {{ config(materialized = 'table') }}
 
+-- ¿Qué relaciones entre record y set entrega el último batch OAI?
 WITH source AS (
   SELECT * FROM {{ source('oai', 'map_record_set') }}
 ),
 
+-- ¿Qué contexto único del record corresponde a cada extracción de la relación?
 record_context AS (
   SELECT
     "record_id"::text AS record_id,
@@ -20,7 +22,8 @@ record_context AS (
   HAVING COUNT(DISTINCT "_repository_identifier"::text) = 1
 ),
 
-renamed AS (
+-- ¿Cómo tipa landing la relación y le incorpora el contexto de su record?
+casted AS (
   SELECT
     source."record_id"::text,
     source."set_id"::text,
@@ -37,6 +40,8 @@ renamed AS (
     ON source."record_id" = context.record_id
    AND source."extract_datetime"::timestamp = context.extract_datetime
 ),
+
+-- ¿Cómo representa el ghost record una relación desconocida entre record y set?
 ghost_record AS (
   SELECT
     '!UNKNOWN'::text AS record_id,
@@ -48,9 +53,39 @@ ghost_record AS (
     '!UNKNOWN'::text AS _base_url,
     '!UNKNOWN'::text AS _metadata_prefix,
     '1900-01-01'::timestamp AS extract_datetime,
-    '1900-01-01'::timestamp AS _load_datetime
+    {{ ghost_record_load_datetime() }} AS _load_datetime
+),
+
+-- ¿Qué relaciones entre record y set por repositorio y extracción se cargan en el esquema ldg_oai?
+final AS (
+  SELECT
+    record_id,
+    set_id,
+    _context,
+    _source_key,
+    _repository_identifier,
+    _institution_ror,
+    _base_url,
+    _metadata_prefix,
+    extract_datetime,
+    _load_datetime
+  FROM casted
+
+  UNION ALL
+
+  SELECT
+    record_id,
+    set_id,
+    _context,
+    _source_key,
+    _repository_identifier,
+    _institution_ror,
+    _base_url,
+    _metadata_prefix,
+    extract_datetime,
+    _load_datetime
+  FROM ghost_record
 )
 
-SELECT * FROM renamed
-UNION ALL
-SELECT * FROM ghost_record
+SELECT *
+FROM final

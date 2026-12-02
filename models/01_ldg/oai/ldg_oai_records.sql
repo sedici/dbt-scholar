@@ -1,10 +1,12 @@
 {{ config(materialized = 'table') }}
 
+-- ¿Qué atributos de cada record entrega el último batch OAI?
 WITH source AS (
   SELECT * FROM {{ source('oai', 'records') }}
 ),
 
-renamed AS (
+-- ¿Cómo renombra y tipa landing los atributos y el contexto de cada record?
+casted AS (
   SELECT
     "record_id"::text,
     "col_id"::text,
@@ -20,6 +22,8 @@ renamed AS (
     "load_datetime"::timestamp AS _load_datetime
   FROM source
 ),
+
+-- ¿Cómo representa el ghost record un record OAI desconocido?
 ghost_record AS (
   SELECT
     '!UNKNOWN'::text as record_id,
@@ -33,9 +37,43 @@ ghost_record AS (
     '!UNKNOWN'::text as _base_url,
     '!UNKNOWN'::text as _metadata_prefix,
     '1900-01-01'::timestamp as extract_datetime,
-    '1900-01-01'::timestamp as _load_datetime
+    {{ ghost_record_load_datetime() }} AS _load_datetime
+),
+
+-- ¿Qué records OAI se cargan en el esquema ldg_oai?
+final AS (
+  SELECT
+    record_id,
+    col_id,
+    title,
+    date_issued,
+    _context,
+    _source_key,
+    _repository_identifier,
+    _institution_ror,
+    _base_url,
+    _metadata_prefix,
+    extract_datetime,
+    _load_datetime
+  FROM casted
+
+  UNION ALL
+
+  SELECT
+    record_id,
+    col_id,
+    title,
+    date_issued,
+    _context,
+    _source_key,
+    _repository_identifier,
+    _institution_ror,
+    _base_url,
+    _metadata_prefix,
+    extract_datetime,
+    _load_datetime
+  FROM ghost_record
 )
 
-SELECT * FROM renamed
-UNION ALL
-SELECT * FROM ghost_record
+SELECT *
+FROM final

@@ -1,11 +1,13 @@
 {{ config(materialized = 'table') }}
 
+-- ¿Qué atributos de cada set entrega el directorio del último batch OAI?
 WITH source AS (
     SELECT *
     FROM {{ source('oai', 'sets') }}
 ),
 
-renamed AS (
+-- ¿Cómo renombra y tipa landing los atributos, el contexto y la partición de cada set?
+casted AS (
     SELECT
         "setSpec"::text AS set_id,
         "setName"::text AS set_name,
@@ -20,6 +22,8 @@ renamed AS (
     FROM source
     WHERE "setSpec" IS NOT NULL
 ),
+
+-- ¿Cómo representa el ghost record un set OAI desconocido?
 ghost_record AS (
     SELECT
         '!UNKNOWN'::text AS set_id,
@@ -31,9 +35,39 @@ ghost_record AS (
         '!UNKNOWN'::text AS _context,
         '!UNKNOWN'::text AS _partition_id,
         '1900-01-01'::timestamp AS extract_datetime,
-        '1900-01-01'::timestamp AS _load_datetime
+        {{ ghost_record_load_datetime() }} AS _load_datetime
+),
+
+-- ¿Qué observaciones de set por repositorio y extracción se cargan en el esquema ldg_oai?
+final AS (
+    SELECT
+        set_id,
+        set_name,
+        _source_key,
+        _repository_identifier,
+        _institution_ror,
+        _base_url,
+        _context,
+        _partition_id,
+        extract_datetime,
+        _load_datetime
+    FROM casted
+
+    UNION ALL
+
+    SELECT
+        set_id,
+        set_name,
+        _source_key,
+        _repository_identifier,
+        _institution_ror,
+        _base_url,
+        _context,
+        _partition_id,
+        extract_datetime,
+        _load_datetime
+    FROM ghost_record
 )
 
-SELECT * FROM renamed
-UNION ALL
-SELECT * FROM ghost_record
+SELECT *
+FROM final

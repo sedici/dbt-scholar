@@ -3,14 +3,15 @@ version: 2
 sources:
   - name: oai
     description: >
-      Último batch OAI-PMH entregado por Kedro. El esquema fuente es temporal;
-      la historia se conserva en los modelos de Data Vault.
+      Último batch OAI-PMH disponible para cada entidad.
+      La historia se conserva en los modelos de Data Vault.
     schema: ldg_oai
     tables:
       - name: records
-        description: Una fila por registro OAI activo recuperado, más su procedencia.
+        description: Records OAI recuperados mediante `ListRecords`.
         columns:
           - name: record_id
+            data_tests: [not_null, unique]
           - name: col_id
           - name: title
           - name: date_issued
@@ -22,18 +23,22 @@ sources:
           - name: _base_url
           - name: _metadata_prefix
           - name: load_datetime
+            data_tests: [not_null]
       - name: identifiers
-        description: Manifiesto del batch, incluidos los encabezados eliminados.
+        description: Headers de record recuperados mediante `ListIdentifiers`, incluidos los eliminados.
+        columns:
+          - name: record_id
+            data_tests: [not_null, unique]
+          - name: is_deleted
+            data_tests: [not_null]
+          - name: extract_datetime
+            data_tests: [not_null]
+          - name: _load_datetime
+            data_tests: [not_null]
       - name: sets
         description: >
-          Particiones incrementales del directorio expuesto por `ListSets`.
-          Cada observación conserva el repositorio, la institución y las
-          fechas técnicas de extracción y carga.
-        data_tests:
-          - dbt_utils.unique_combination_of_columns:
-              combination_of_columns:
-                [_repository_identifier, setSpec, extract_datetime]
-              quote_columns: true
+          Sets recuperados del directorio expuesto mediante `ListSets`.
+          Cada observación conserva el repositorio y sus fechas de extracción y carga.
         columns:
           - name: setSpec
             quote: true
@@ -57,21 +62,35 @@ sources:
             data_tests: [not_null]
           - name: load_datetime
             data_tests: [not_null]
+        data_tests:
+          - dbt_utils.unique_combination_of_columns:
+              combination_of_columns:
+                [_repository_identifier, setSpec, extract_datetime]
+              quote_columns: true
       - name: map_identifier_set
-        description: Relación multivaluada entre encabezados OAI y sets.
+        description: Relaciones entre headers de record y los sets informados por `ListIdentifiers`.
       - name: map_record_creator
+        description: Valores Dublin Core creator asociados a cada record.
+      - name: map_record_date
+        description: Valores Dublin Core date asociados a cada record.
       - name: map_record_description
+        description: Valores Dublin Core description asociados a cada record.
       - name: map_record_format
-        description: Valores Dublin Core `format` asociados a cada registro.
+        description: Valores Dublin Core format asociados a cada record.
       - name: map_record_identifier
+        description: Valores Dublin Core identifier asociados a cada record.
       - name: map_record_language
+        description: Valores Dublin Core language asociados a cada record.
       - name: map_record_publisher
+        description: Valores Dublin Core publisher asociados a cada record.
       - name: map_record_relation
+        description: Valores Dublin Core relation asociados a cada record.
       - name: map_record_right
+        description: Valores Dublin Core rights asociados a cada record.
       - name: map_record_set
         description: >
-          Relación multivaluada entre registros y sets. La procedencia se
-          recupera en LDG desde el registro padre del mismo batch.
+          Relaciones entre records y sets informadas por `ListRecords`.
+          El contexto del repositorio se incorpora en landing desde el record del mismo batch.
         columns:
           - name: record_id
             data_tests: [not_null]
@@ -82,42 +101,168 @@ sources:
           - name: load_datetime
             data_tests: [not_null]
       - name: map_record_subject
+        description: Valores Dublin Core subject asociados a cada record.
+      - name: map_record_title
+        description: Valores Dublin Core title asociados a cada record.
       - name: map_record_type
-      - name: record_by_set
-        columns:
-          - name: record_id
-          - name: handle
-          - name: col_id
-          - name: title
-          - name: date_issued
-          - name: type_openaire
-          - name: type_snrd
-          - name: version
-          - name: access_right
-          - name: license_condition
-          - name: _load_datetime
-      - name: record_creator
-        columns:
-          - name: handle
-          - name: creator
-          - name: _load_datetime
-      - name: record_language
-        columns:
-          - name: handle
-          - name: language_iso
-          - name: _load_datetime
-      - name: record_publisher
-        columns:
-          - name: handle
-          - name: publisher
-          - name: _load_datetime
-      - name: record_relation
-        columns:
-          - name: handle
-          - name: relation
-          - name: _load_datetime
-      - name: record_subject
-        columns:
-          - name: handle
-          - name: relation
-          - name: _load_datetime
+        description: Valores Dublin Core type asociados a cada record.
+
+models:
+  - name: ldg_oai_records
+    description: Records recuperados en el último batch OAI con sus atributos escalares y contexto de extracción.
+    config:
+      meta:
+        source_system: oai
+        model_role: landing
+        grain: record_id
+        temporal_scope: latest_batch
+    columns:
+      - name: record_id
+        description: Identificador del record en el repositorio OAI.
+        data_tests: [not_null, unique]
+      - name: extract_datetime
+        description: Momento de extracción del record.
+        data_tests: [not_null]
+      - name: _load_datetime
+        description: Momento de carga del record.
+        data_tests: [not_null]
+
+  - name: ldg_oai_record_header
+    description: Headers del último batch OAI, incluidos los que informan la eliminación de un record.
+    config:
+      meta:
+        source_system: oai
+        model_role: landing
+        grain: record_id
+        temporal_scope: latest_batch
+    columns:
+      - name: record_id
+        description: Identificador del record informado por `ListIdentifiers`.
+        data_tests: [not_null, unique]
+      - name: is_deleted
+        description: Indica si el header informa que el record fue eliminado.
+        data_tests: [not_null]
+      - name: _load_datetime
+        description: Momento de carga del header.
+        data_tests: [not_null]
+
+  - name: ldg_oai_sets
+    description: Observaciones de los sets informados por cada repositorio y extracción OAI.
+    config:
+      meta:
+        source_system: oai
+        model_role: landing
+        grain: _repository_identifier + set_id + extract_datetime
+        temporal_scope: latest_batch
+    columns:
+      - name: set_id
+        description: Identificador `setSpec` del set dentro del repositorio.
+        data_tests: [not_null]
+      - name: _repository_identifier
+        description: Repositorio OAI que informó el set.
+        data_tests: [not_null]
+      - name: extract_datetime
+        description: Momento de extracción del directorio de sets.
+        data_tests: [not_null]
+      - name: _load_datetime
+        description: Momento de carga del set.
+        data_tests: [not_null]
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [_repository_identifier, set_id, extract_datetime]
+
+  - name: ldg_oai_map_record_header_set
+    description: Relaciones entre headers de record y sets informadas por `ListIdentifiers`.
+    config:
+      meta:
+        source_system: oai
+        model_role: landing_relation
+        grain: record_id + set_id + extract_datetime
+        temporal_scope: latest_batch
+    columns:
+      - name: record_id
+        description: Identificador del record cuyo header informa la relación.
+        data_tests: [not_null]
+      - name: set_id
+        description: Identificador del set informado en el header.
+        data_tests: [not_null]
+      - name: _load_datetime
+        description: Momento de carga de la relación.
+        data_tests: [not_null]
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [record_id, set_id, extract_datetime]
+
+  - name: ldg_oai_map_record_set
+    description: Relaciones entre records recuperados y sets informadas por `ListRecords` con su contexto de extracción.
+    config:
+      meta:
+        source_system: oai
+        model_role: landing_relation
+        grain: record_id + _repository_identifier + set_id + extract_datetime
+        temporal_scope: latest_batch
+    columns:
+      - name: record_id
+        description: Identificador del record que informa la relación.
+        data_tests: [not_null]
+      - name: set_id
+        description: Identificador del set asociado al record.
+        data_tests: [not_null]
+      - name: _repository_identifier
+        description: Repositorio OAI que informó la relación.
+        data_tests: [not_null]
+      - name: _load_datetime
+        description: Momento de carga de la relación.
+        data_tests: [not_null]
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [record_id, _repository_identifier, set_id, extract_datetime]
+
+  - name: ldg_oai_map_record_creator
+    description: Valores Dublin Core creator asociados a cada record del último batch OAI.
+    config:
+      meta: {source_system: oai, model_role: landing_relation}
+  - name: ldg_oai_map_record_date
+    description: Valores Dublin Core date asociados a cada record del último batch OAI.
+    config:
+      meta: {source_system: oai, model_role: landing_relation}
+  - name: ldg_oai_map_record_description
+    description: Valores Dublin Core description asociados a cada record del último batch OAI.
+    config:
+      meta: {source_system: oai, model_role: landing_relation}
+  - name: ldg_oai_map_record_format
+    description: Valores Dublin Core format asociados a cada record del último batch OAI.
+    config:
+      meta: {source_system: oai, model_role: landing_relation}
+  - name: ldg_oai_map_record_identifier
+    description: Valores Dublin Core identifier asociados a cada record del último batch OAI.
+    config:
+      meta: {source_system: oai, model_role: landing_relation}
+  - name: ldg_oai_map_record_language
+    description: Valores Dublin Core language asociados a cada record del último batch OAI.
+    config:
+      meta: {source_system: oai, model_role: landing_relation}
+  - name: ldg_oai_map_record_publisher
+    description: Valores Dublin Core publisher asociados a cada record del último batch OAI.
+    config:
+      meta: {source_system: oai, model_role: landing_relation}
+  - name: ldg_oai_map_record_relation
+    description: Valores Dublin Core relation asociados a cada record del último batch OAI.
+    config:
+      meta: {source_system: oai, model_role: landing_relation}
+  - name: ldg_oai_map_record_right
+    description: Valores Dublin Core rights asociados a cada record del último batch OAI.
+    config:
+      meta: {source_system: oai, model_role: landing_relation}
+  - name: ldg_oai_map_record_subject
+    description: Valores Dublin Core subject asociados a cada record del último batch OAI.
+    config:
+      meta: {source_system: oai, model_role: landing_relation}
+  - name: ldg_oai_map_record_title
+    description: Valores Dublin Core title asociados a cada record del último batch OAI.
+    config:
+      meta: {source_system: oai, model_role: landing_relation}
+  - name: ldg_oai_map_record_type
+    description: Valores Dublin Core type asociados a cada record del último batch OAI.
+    config:
+      meta: {source_system: oai, model_role: landing_relation}
