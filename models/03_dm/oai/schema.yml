@@ -4,7 +4,7 @@ models:
   - name: latest_sat_oai_record
     description: >
       Estado más reciente de `sat_oai_record`, a grano `record_hk`. Desacopla la
-      resolución latest del satélite principal de registros OAI.
+      selección temporal del satélite principal de records OAI.
     config:
       tags: [dm]
     columns:
@@ -15,23 +15,23 @@ models:
 
   - name: latest_sat_oai_record__extract
     description: >
-      Último contexto de extracción por `record_hk + repository_identifier + institution_ror`
-      a partir de `sat_oai_record__extract`.
+      Última extracción de cada record por repositorio e institución a partir
+      de `sat_oai_record__extract`.
     config:
       tags: [dm]
-    data_tests:
-      - dbt_utils.unique_combination_of_columns:
-          combination_of_columns: [record_hk, repository_identifier, institution_ror]
     columns:
       - name: record_hk
         data_tests: [not_null]
       - name: load_datetime
         data_tests: [not_null]
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [record_hk, repository_identifier, institution_ror]
 
   - name: fct_oai_record_extraction
     description: >
-      Hecho base de eventos de extracción OAI a nivel record. Conserva el
-      contexto de repositorio e institución junto con los timestamps técnicos.
+      Eventos de extracción de cada record OAI. Conserva el repositorio, la
+      institución y las fechas de extracción y carga.
     config:
       tags: [dm]
     columns:
@@ -44,7 +44,9 @@ models:
       - name: repository_identifier
         data_tests: [not_null]
       - name: institution_ror
-        data_tests: [not_null]
+        description: >
+          Identificador ROR asociado con la extracción cuando la fuente dispone
+          de una correspondencia institucional.
       - name: extract_datetime
         data_tests: [not_null]
       - name: load_datetime
@@ -52,9 +54,9 @@ models:
 
   - name: dim_oai_set
     description: >
-      Dimensión global de sets OAI-PMH. Conserva `setSpec` y `setName` y
-      distingue comunidades, colecciones y conjuntos transversales de cosecha
-      sin incorporar reglas propias de una organización.
+      Dimensión de sets OAI-PMH identificados por `setSpec`. Conserva `setName`
+      y distingue comunidades, colecciones y conjuntos de cosecha sin agregar
+      reglas propias de una organización.
     config:
       tags: [dm]
     columns:
@@ -75,7 +77,7 @@ models:
         description: >
           Tipo estructural inferido desde `setSpec`: `community` para `com_*`,
           `collection` para `col_*`, `harvest_set` para `snrd`, `unknown` para
-          el miembro técnico y `other` para otros esquemas de identificación.
+          la identidad desconocida y `other` para otros esquemas de identificación.
         data_tests:
           - not_null
           - accepted_values:
@@ -83,9 +85,9 @@ models:
 
   - name: fct_oai_record_publication
     description: >
-      Representa la última versión de cada registro OAI-PMH con sus metadatos
+      Representa la última versión de cada record OAI-PMH con sus metadatos
       principales, contexto de extracción y controles básicos de calidad.
-      Incluye registros de todos los repositorios OAI incorporados al Data Vault.
+      Incluye records de todos los repositorios OAI incorporados al Data Vault.
     config:
       tags: [dm]
       meta:
@@ -95,7 +97,7 @@ models:
         temporal_scope: latest observation
     columns:
       - name: record_hk
-        description: Clave hash del registro OAI que define el grano del modelo.
+        description: Clave hash del record OAI que define el grano del modelo.
         data_tests:
           - not_null
           - unique
@@ -105,23 +107,23 @@ models:
           - not_null
           - unique
       - name: title
-        description: Primer valor `dc.title` informado para el registro.
+        description: Primer valor `dc.title` informado para el record.
       - name: date_issued
-        description: Fecha normalizada desde el primer valor `dc.date` informado para el registro.
+        description: Fecha normalizada desde el primer valor `dc.date` informado para el record.
       - name: _context
         description: Segmento de ruta utilizado para consultar el endpoint OAI-PMH.
       - name: repository_identifier
-        description: Identificador del repositorio proveedor del registro OAI.
+        description: Identificador del repositorio que entregó el record OAI.
       - name: institution_ror
         description: ROR institucional asignado al contexto de extracción cuando está disponible.
       - name: extract_datetime
-        description: Momento de extracción de la observación seleccionada para el registro.
+        description: Momento de extracción de la observación seleccionada para el record.
       - name: load_datetime
-        description: Momento de carga de la observación seleccionada para el registro.
+        description: Momento de carga de la observación seleccionada para el record.
       - name: dc_type
         description: >
           Valores de `dc.type` agregados a nivel record y concatenados con `|`.
-          Se conservan para auditoría y resolución posterior en modelos consumidores.
+          Se conservan para su resolución posterior en modelos consumidores.
       - name: dc_type_count
         description: Cantidad de valores distintos de `dc.type` detectados para el record.
         data_tests: [not_null]
@@ -142,10 +144,10 @@ models:
         description: Indica si `date_issued` pertenece al intervalo temporal aceptado por el modelo.
         data_tests: [not_null]
       - name: valid_dc_type
-        description: Indica si el registro tiene al menos un valor `dc.type`.
+        description: Indica si el record tiene al menos un valor `dc.type`.
         data_tests: [not_null]
       - name: valid_dc_right
-        description: Indica si el registro tiene al menos un valor `dc.right`.
+        description: Indica si el record tiene al menos un valor `dc.right`.
         data_tests: [not_null]
 
   - name: brg_oai_record_creator
@@ -164,7 +166,7 @@ models:
         description: Valor textual del creador según el proveedor OAI.
 
   - name: brg_oai_record_description
-    description: Bridge entre registros OAI y metadatos `dc.description`.
+    description: Bridge entre records OAI y valores `dc.description`.
     config:
       tags: [dm]
     columns:
@@ -174,16 +176,16 @@ models:
           - not_null
           - unique
       - name: record_hk
-        description: Clave hash del registro OAI.
+        description: Clave hash del record OAI.
         data_tests: [not_null]
       - name: dc_description_hk
         description: Clave hash de la descripción OAI.
         data_tests: [not_null]
       - name: dc_description
-        description: Metadato `dc.description` del registro.
+        description: Valor `dc.description` del record.
 
   - name: brg_oai_record_format
-    description: Bridge entre registros OAI y metadatos `dc.format`.
+    description: Bridge entre records OAI y valores `dc.format`.
     config:
       tags: [dm]
     columns:
@@ -193,13 +195,13 @@ models:
           - not_null
           - unique
       - name: record_hk
-        description: Clave hash del registro OAI.
+        description: Clave hash del record OAI.
         data_tests: [not_null]
       - name: dc_format_hk
         description: Clave hash del formato OAI.
         data_tests: [not_null]
       - name: dc_format
-        description: Metadato `dc.format` del registro.
+        description: Valor `dc.format` del record.
 
   - name: brg_oai_record_identifier
     description: Bridge record-identifier (dc.identifier), incluyendo URIs y PIDs crudos.
@@ -252,9 +254,6 @@ models:
       tipo/valor de identificador cuando aplica.
     config:
       tags: [dm]
-    data_tests:
-      - dbt_utils.expression_is_true:
-          expression: "identifier_type <> 'doi' OR identifier_value IS NULL OR identifier_value !~* '^10\\.[0-9]{4,9}$'"
     columns:
       - name: record_relation_hk
         description: Clave hash del vínculo record-relation.
@@ -269,9 +268,12 @@ models:
         description: Tipo de identificador extraído (p. ej. doi).
       - name: identifier_value
         description: Valor del identificador extraído preservando el contenido completo después del prefijo semántico (p. ej. 10.xxxx/xxxx).
+    data_tests:
+      - dbt_utils.expression_is_true:
+          expression: "identifier_type <> 'doi' OR identifier_value IS NULL OR identifier_value !~* '^10\\.[0-9]{4,9}$'"
 
   - name: brg_oai_record_right
-    description: Bridge record-right (dc.rights) para condiciones de acceso/derechos declarados.
+    description: Bridge record-right (`dc.right`) para condiciones de acceso o derechos declarados.
     config:
       tags: [dm]
     columns:
@@ -286,7 +288,7 @@ models:
         description: Valor textual de derechos (p. ej. info:eu-repo/semantics/openAccess).
 
   - name: brg_oai_record_set
-    description: Bridge record-set para asignación de registros a sets OAI-PMH.
+    description: Bridge record-set para asignación de records a sets OAI-PMH.
     config:
       tags: [dm]
     columns:

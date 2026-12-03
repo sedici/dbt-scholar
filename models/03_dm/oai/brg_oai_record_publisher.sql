@@ -1,11 +1,24 @@
-WITH base AS (
-    SELECT 
-        hub_publisher.dc_publisher,
-        lnk_r_p.record_hk,
-        lnk_r_p.dc_publisher_hk,
-        lnk_r_p.record_publisher_hk
-    FROM {{ ref('link_oai_record_publisher') }} lnk_r_p
-    JOIN {{ ref('hub_oai_publisher') }} hub_publisher USING (dc_publisher_hk)
+-- ¿Qué valores dc.publisher están asociados con cada record OAI?
+WITH record_publisher AS (
+    SELECT
+        publisher.dc_publisher,
+        link.record_hk,
+        link.dc_publisher_hk,
+        link.record_publisher_hk
+    FROM {{ ref('link_oai_record_publisher') }} AS link
+    INNER JOIN {{ ref('hub_oai_publisher') }} AS publisher
+        USING (dc_publisher_hk)
+),
+
+-- ¿Qué relaciones entre records OAI y valores dc.publisher expone el bridge?
+final AS (
+    SELECT
+        dc_publisher,
+        record_hk,
+        dc_publisher_hk,
+        record_publisher_hk
+    FROM record_publisher
 )
 
-SELECT * FROM base
+SELECT *
+FROM final

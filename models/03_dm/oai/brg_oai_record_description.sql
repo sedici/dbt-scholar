@@ -1,4 +1,4 @@
--- ¿Qué descripciones Dublin Core están asociadas a cada registro OAI?
+-- ¿Qué valores dc.description están asociados con cada record OAI?
 WITH record_description AS (
     SELECT
         description.dc_description,
@@ -10,9 +10,13 @@ WITH record_description AS (
         USING (dc_description_hk)
 ),
 
--- ¿Qué atributos expone brg_oai_record_description?
+-- ¿Qué relaciones entre records OAI y valores dc.description expone el bridge?
 final AS (
-    SELECT *
+    SELECT
+        dc_description,
+        record_hk,
+        dc_description_hk,
+        record_description_hk
     FROM record_description
 )
 

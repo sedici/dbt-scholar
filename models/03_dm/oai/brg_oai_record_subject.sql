@@ -1,11 +1,24 @@
-WITH base AS (
-    SELECT 
-        hub_subject.dc_subject,
-        lnk_r_s.record_hk,
-        lnk_r_s.dc_subject_hk,
-        lnk_r_s.record_subject_hk
-    FROM {{ ref('link_oai_record_subject') }} lnk_r_s
-    JOIN {{ ref('hub_oai_subject') }} hub_subject USING(dc_subject_hk)
+-- ¿Qué valores dc.subject están asociados con cada record OAI?
+WITH record_subject AS (
+    SELECT
+        subject.dc_subject,
+        link.record_hk,
+        link.dc_subject_hk,
+        link.record_subject_hk
+    FROM {{ ref('link_oai_record_subject') }} AS link
+    INNER JOIN {{ ref('hub_oai_subject') }} AS subject
+        USING (dc_subject_hk)
+),
+
+-- ¿Qué relaciones entre records OAI y valores dc.subject expone el bridge?
+final AS (
+    SELECT
+        dc_subject,
+        record_hk,
+        dc_subject_hk,
+        record_subject_hk
+    FROM record_subject
 )
 
-SELECT * FROM base
+SELECT *
+FROM final

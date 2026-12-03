@@ -1,18 +1,18 @@
 {{ config(materialized = 'table') }}
 
--- ¿Cuál es la última versión de los metadatos y el contexto de cada registro OAI?
+-- ¿Cuál es la última versión de los metadatos escalares de cada record OAI?
 WITH latest_sat AS (
     SELECT *
     FROM {{ ref('latest_sat_oai_record') }}
 ),
 
--- ¿Qué observaciones de extracción fueron registradas para cada registro OAI?
+-- ¿Qué últimas extracciones por repositorio e institución tiene cada record OAI?
 latest_extract AS (
     SELECT *
     FROM {{ ref('latest_sat_oai_record__extract') }}
 ),
 
--- ¿Cuál es el contexto de extracción más reciente de cada registro?
+-- ¿Cuál es el contexto de extracción más reciente de cada record OAI?
 latest_extract_by_record AS (
     SELECT
         record_hk,
@@ -36,7 +36,7 @@ latest_extract_by_record AS (
     WHERE extract_rank = 1
 ),
 
--- ¿Qué valores dc.type distintos tiene cada registro?
+-- ¿Qué valores dc.type distintos tiene cada record OAI?
 type_agg AS (
     SELECT
         brg.record_hk,
@@ -48,7 +48,7 @@ type_agg AS (
     GROUP BY brg.record_hk
 ),
 
--- ¿Qué valores dc.right distintos tiene cada registro?
+-- ¿Qué valores dc.right distintos tiene cada record OAI?
 right_agg AS (
     SELECT
         brg.record_hk,
@@ -59,7 +59,7 @@ right_agg AS (
     GROUP BY brg.record_hk
 ),
 
--- ¿Cómo se combinan el registro, su extracción más reciente, sus tipos y sus derechos?
+-- ¿Cómo se combinan el record, su extracción más reciente, sus types y sus rights?
 record_publication AS (
     SELECT
         sat_r.record_id,
@@ -96,7 +96,7 @@ record_publication AS (
     LEFT JOIN right_agg USING (record_hk)
 ),
 
--- ¿Qué atributos expone fct_oai_record_publication?
+-- ¿Qué atributos de la publicación de cada record OAI expone la fact?
 final AS (
     SELECT
         record_id,

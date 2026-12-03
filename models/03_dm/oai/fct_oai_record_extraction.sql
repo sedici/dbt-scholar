@@ -5,21 +5,41 @@
     on_schema_change='fail'
 ) }}
 
-WITH base AS (
+-- ¿Qué eventos de extracción se registraron para cada record OAI vigente?
+WITH record_extraction AS (
     SELECT
-        sat.extract_cdk,
+        extraction.extract_cdk,
         record.record_id,
-        sat.extract_datetime,
-        sat.load_datetime,
-        sat.repository_identifier,
-        sat.institution_ror,
-        sat.source,
-        sat.record_hk
-    FROM {{ ref('sat_oai_record__extract') }} sat
-    INNER JOIN {{ ref('latest_sat_oai_record') }} record USING (record_hk)
+        extraction.extract_datetime,
+        extraction.load_datetime,
+        extraction.repository_identifier,
+        extraction.institution_ror,
+        extraction.source,
+        extraction.record_hk
+    FROM {{ ref('sat_oai_record__extract') }} AS extraction
+    INNER JOIN {{ ref('latest_sat_oai_record') }} AS record
+        USING (record_hk)
     {% if is_incremental() %}
-    WHERE sat.load_datetime > (SELECT COALESCE(MAX(load_datetime), '1900-01-01'::timestamp) FROM {{ this }})
+    WHERE extraction.load_datetime > (
+        SELECT COALESCE(MAX(load_datetime), '1900-01-01'::timestamp)
+        FROM {{ this }}
+    )
     {% endif %}
+),
+
+-- ¿Qué atributos de cada evento de extracción OAI expone la fact?
+final AS (
+    SELECT
+        extract_cdk,
+        record_id,
+        extract_datetime,
+        load_datetime,
+        repository_identifier,
+        institution_ror,
+        source,
+        record_hk
+    FROM record_extraction
 )
 
-SELECT * FROM base
+SELECT *
+FROM final

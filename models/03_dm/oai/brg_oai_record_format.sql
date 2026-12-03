@@ -1,4 +1,4 @@
--- ¿Qué formatos Dublin Core están asociados a cada registro OAI?
+-- ¿Qué valores dc.format están asociados con cada record OAI?
 WITH record_format AS (
     SELECT
         format.dc_format,
@@ -10,9 +10,13 @@ WITH record_format AS (
         USING (dc_format_hk)
 ),
 
--- ¿Qué atributos expone brg_oai_record_format?
+-- ¿Qué relaciones entre records OAI y valores dc.format expone el bridge?
 final AS (
-    SELECT *
+    SELECT
+        dc_format,
+        record_hk,
+        dc_format_hk,
+        record_format_hk
     FROM record_format
 )
 
