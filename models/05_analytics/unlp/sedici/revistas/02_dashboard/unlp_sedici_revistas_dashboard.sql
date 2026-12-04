@@ -48,6 +48,7 @@ SELECT
     authorship.author_name AS nombre_autor,
     authorship.metadata_value_id IS NOT NULL AS tiene_autoria_declarada,
     authorship.has_authority_control AS tiene_autoridad,
+    authorship.author_identity_basis AS criterio_identidad_autor,
     vocsedici.has_voc_match AS tiene_correspondencia_voc,
     vocsedici.voc_person_url AS url_autor_voc,
     CASE vocsedici.affiliation_status
@@ -61,7 +62,7 @@ SELECT
     END AS tiene_afiliacion_unlp,
     vocsedici.unlp_institution_count AS afiliaciones_unlp,
     vocsedici.external_institution_count AS otras_afiliaciones,
-    authorship.authority AS id_autor,
+    authorship.author_id AS id_autor,
     CASE
         WHEN authorship.metadata_value_id IS NOT NULL
             THEN authorship.metadata_value_id::text

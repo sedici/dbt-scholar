@@ -38,6 +38,15 @@ models:
             affiliation_status <> 'external'
             or (external_institution_count > 0 and unlp_institution_count = 0)
     columns:
+      - name: author_id
+        description: Identificador analítico del autor observado.
+        data_tests: [not_null]
+      - name: author_identity_basis
+        description: Criterio utilizado para construir `author_id`.
+        data_tests:
+          - not_null
+          - accepted_values:
+              values: [authority, normalized_name]
       - name: item_id
         description: Identificador de la publicación en SEDICI.
         data_tests:

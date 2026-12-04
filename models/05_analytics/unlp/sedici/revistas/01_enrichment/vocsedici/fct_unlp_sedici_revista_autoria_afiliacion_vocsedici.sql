@@ -34,13 +34,15 @@ WITH revista_publication AS (
 authorship AS (
     SELECT
         revista_publication.*,
+        author.author_id,
+        author.author_identity_basis,
         author.metadata_value_id,
         author.author_name,
         author.author_place,
         author.authority,
         author.has_authority_control,
         identity.voc_person_node_id,
-        identity.has_voc_match,
+        COALESCE(identity.has_voc_match, FALSE) AS has_voc_match,
         identity.voc_person_url
     FROM revista_publication
     INNER JOIN {{ ref('brg_unlp_sedici_revista_publicacion_autor') }} AS author
@@ -72,6 +74,8 @@ affiliation_stats AS (
 final AS (
     SELECT
         author.item_id,
+        author.author_id,
+        author.author_identity_basis,
         author.metadata_value_id,
         author.author_name,
         author.author_place,

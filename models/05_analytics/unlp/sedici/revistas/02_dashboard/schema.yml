@@ -42,14 +42,17 @@ models:
               and nombre_autor is null
               and not tiene_autoria_declarada
               and tiene_autoridad is null
+              and criterio_identidad_autor is null
             )
             or
             (
-              id_autoria is not null
+              id_autor is not null
+              and id_autoria is not null
               and nombre_autor is not null
               and tiene_autoria_declarada
               and tiene_autoridad is not null
-              and tiene_autoridad = (id_autor is not null)
+              and criterio_identidad_autor is not null
+              and tiene_autoridad = (criterio_identidad_autor = 'authority')
             )
       - dbt_utils.expression_is_true:
           name: sedici_revistas_dashboard_voc_evidence_is_consistent
@@ -135,6 +138,13 @@ models:
         data_tests: [not_null]
       - name: tiene_autoridad
         description: Indica si la identidad del autor se construyó con una authority.
+      - name: criterio_identidad_autor
+        description: >
+          Criterio usado para distinguir autores: `authority` o
+          `normalized_name` cuando la autoría no posee clave de autoridad.
+        data_tests:
+          - accepted_values:
+              values: [authority, normalized_name]
       - name: tiene_correspondencia_voc
         description: Indica si la autoridad del autor corresponde con una persona registrada en VOC SEDICI.
       - name: url_autor_voc
@@ -158,12 +168,14 @@ models:
       - name: otras_afiliaciones
         description: Cantidad de instituciones externas aplicables a la fecha de publicación.
       - name: id_autor
-        description: Autoridad informada para el autor, cuando existe.
+        description: >
+          Identificador analítico derivado de la authority o, cuando no existe,
+          del nombre normalizado observado en la autoría.
         data_tests:
           - relationships:
-              name: sedici_revistas_dashboard_author_in_dimension
-              to: ref('dim_unlp_sedicidb_author')
-              field: authority
+              name: sedici_revistas_dashboard_author_in_authorship_bridge
+              to: ref('brg_unlp_sedici_revista_publicacion_autor')
+              field: author_id
       - name: id_autoria
         description: Identificador del valor de metadatos que declara la autoría.
         data_tests: [unique]

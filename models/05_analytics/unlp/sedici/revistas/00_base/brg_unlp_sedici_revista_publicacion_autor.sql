@@ -30,10 +30,40 @@ WITH publication_author AS (
       AND author.author_type = 'person'
 ),
 
+-- ¿Cómo se identifica analíticamente cada autor observado en publicaciones de revistas?
+identified_author AS (
+    SELECT
+        MD5(
+            CASE
+                WHEN authority IS NOT NULL THEN 'authority||' || authority
+                ELSE 'name||person||' || LOWER(author_name)
+            END
+        ) AS author_id,
+        CASE
+            WHEN authority IS NOT NULL THEN 'authority'
+            ELSE 'normalized_name'
+        END::text AS author_identity_basis,
+        publication_author.*
+    FROM publication_author
+),
+
 -- ¿Qué publicaciones de revistas se relacionan con qué autorías declaradas?
 final AS (
-    SELECT *
-    FROM publication_author
+    SELECT
+        author_id,
+        author_identity_basis,
+        item_id,
+        metadata_value_id,
+        author_name,
+        author_name_raw,
+        author_place,
+        authority,
+        has_authority_control,
+        sedici_community_id,
+        sedici_community_title,
+        publication_date,
+        publication_year
+    FROM identified_author
 )
 
 SELECT *

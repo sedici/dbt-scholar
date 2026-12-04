@@ -134,7 +134,8 @@ models:
       Relación entre publicaciones de revistas y autorías personales registradas
       mediante el metadatafield `sedici.creator.person`. Excluye autores
       corporativos y compiladores. Presenta una fila por `metadata_value_id`,
-      sin conciliar personas ni incorporar afiliaciones.
+      construye una identidad analítica mediante `authority` o nombre
+      normalizado y no afirma una conciliación canónica de personas.
     data_tests:
       - dbt_utils.unique_combination_of_columns:
           name: sedici_revistas_revista_item_author_unique_grain
@@ -142,7 +143,23 @@ models:
       - dbt_utils.expression_is_true:
           name: sedici_revistas_revista_item_author_authority_is_consistent
           expression: "has_authority_control = (authority is not null)"
+      - dbt_utils.expression_is_true:
+          name: revistas_author_identity_basis_consistent
+          expression: >
+            (has_authority_control and author_identity_basis = 'authority')
+            or (not has_authority_control and author_identity_basis = 'normalized_name')
     columns:
+      - name: author_id
+        description: >
+          Identificador analítico derivado de la `authority` o, cuando no
+          existe, del nombre normalizado observado en `text_value`.
+        data_tests: [not_null]
+      - name: author_identity_basis
+        description: Criterio utilizado para construir `author_id`.
+        data_tests:
+          - not_null
+          - accepted_values:
+              values: [authority, normalized_name]
       - name: item_id
         description: Identificador del ítem de revista.
         data_tests:
