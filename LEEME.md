@@ -2,54 +2,59 @@
 
 [English](README.md) | Español
 
-Proyecto dbt para organizar fuentes de información académica y construir
-modelos reutilizables y salidas analíticas.
+Proyecto dbt para transformar datos científicos y académicos ya cargados en
+PostgreSQL en modelos reutilizables por fuente, institución y caso analítico.
 
-## Capas
+## Responsabilidad
 
-- `models/01_ldg`: normalización mínima de datos de entrada.
-- `models/02_dv`: historización mediante Data Vault cuando la fuente lo requiere.
-- `models/03_dm`: modelos dimensionales compartidos.
-- `models/04_org`: hechos, dimensiones y bridges propios de una organización o fuente institucional.
-- `models/05_analytics`: modelos y resultados de un análisis, proyecto o visualización específicos.
+`dbt-scholar` define transformaciones, pruebas de calidad y contratos para las
+relaciones cargadas por herramientas de extracción como [`kedro-scholar`](https://github.com/sedici/kedro-scholar).
+No extrae datos de los sistemas fuente ni administra archivos crudos.
 
-Los esquemas físicos son generados según la capa. Por ejemplo:
+## Requisitos
 
-- `models/04_org/unlp/sources/sedicidb` se materializa en `dm_unlp_sedicidb`.
-- `models/05_analytics/unlp/sedici/revistas` se materializa en
-  `analytics_unlp_sedici_revistas`.
+- Python 3.10 o posterior.
+- PostgreSQL con las relaciones de origen requeridas.
+- Un perfil dbt definido fuera del repositorio.
 
-## Fuentes institucionales
-
-La carga local, el modelado y la construcción de la base de SEDICI se describen
-en la [guía de los modelos de SEDICI](models/04_org/unlp/sources/sedicidb/LEEME.md).
-
-## Exportar un modelo a CSV
-
-Un modelo materializado en el PostgreSQL local puede exportarse mediante:
+Crear un entorno virtual e instalar las dependencias del proyecto:
 
 ```bash
-make export MODEL=fct_unlp_sedicidb_metadatafield_usage
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+dbt deps
 ```
 
-El archivo se genera en `var/exports/` con la fecha actual:
+Los targets disponibles se configuran en `~/.dbt/profiles.yml`. Este archivo
+puede contener credenciales y no debe versionarse.
 
-```text
-var/exports/fct_unlp_sedicidb_metadatafield_usage_YYYY-MM-DD.csv
-```
+## Ejecutar modelos
 
-La fecha puede sobrescribirse cuando se necesita identificar el snapshot de
-la fuente:
+Verificar un target y construir una selección acotada:
 
 ```bash
-make export \
-  MODEL=fct_unlp_sedicidb_metadatafield_usage \
-  DATE=2026-08-02
+dbt debug --target <target>
+dbt build --select <selector> --indirect-selection cautious --target <target>
 ```
 
-Los archivos de `var/` no se versionan.
+`dbt ls` permite explorar los recursos y `dbt docs generate` genera el
+catálogo del proyecto.
 
-## Más información
+## Capas de modelado
 
-Las convenciones de modelado, ejecución y contribución están documentadas en
-[CONTRIBUTING.md](CONTRIBUTING.md).
+- `models/01_ldg`: adaptación mínima de las relaciones cargadas.
+- `models/02_dv`: integración histórica mediante Data Vault.
+- `models/03_dm`: hechos, dimensiones y bridges reutilizables por fuente.
+- `models/04_org`: subconjuntos organizacionales e integración entre fuentes.
+- `models/05_analytics`: bases, dashboards, métricas y reportes para casos
+  analíticos concretos.
+
+Los esquemas físicos se generan a partir de la configuración de capa,
+organización y fuente definida en `dbt_project.yml`.
+
+## Documentación
+
+- [Modelos institucionales de SEDICIDB](models/04_org/unlp/sources/sedicidb/LEEME.md)
+- [Caso analítico de revistas UNLP](models/05_analytics/unlp/sedici/revistas/README.md)
+- [Guía de contribución y modelado](CONTRIBUTING.md)
