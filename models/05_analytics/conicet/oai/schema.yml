@@ -3,24 +3,16 @@ version: 2
 models:
   - name: conicet_oai_record_publication
     description: >
-      Dataset principal del caso analítico de CONICET Digital. Conserva una fila
-      por registro OAI y agrega una clasificación estable de tipos documentales
-      calculada sobre la participación de cada tipo en el corpus completo.
-    data_tests:
-      - dbt_utils.expression_is_true:
-          name: conicet_oai_resource_type_group_is_consistent
-          expression: >
-            (resource_type_uri is null
-              and resource_type_group = 'SIN TIPO NORMALIZADO'
-              and not is_main_resource_type)
-            or (resource_type_uri is not null
-              and resource_type_share_pct >= 0.5
-              and resource_type_group = resource_type
-              and is_main_resource_type)
-            or (resource_type_uri is not null
-              and resource_type_share_pct < 0.5
-              and resource_type_group = 'OTRAS TIPOLOGÍAS'
-              and not is_main_resource_type)
+      Dataset principal del caso de caracterización de CONICET Digital.
+      Conserva una fila por record OAI del corpus y normaliza tipologías
+      documentales y condiciones de acceso mediante vocabularios COAR.
+    config:
+      meta:
+        organization: conicet
+        source_system: oai
+        model_role: analytical_base
+        grain: record_id
+        temporal_scope: latest_observation
     columns:
       - name: record_hk
         description: Clave técnica del registro OAI, conservada para integrar otras fuentes.
@@ -28,9 +20,17 @@ models:
       - name: record_id
         description: Identificador del registro dentro del repositorio OAI.
         data_tests: [not_null, unique]
+      - name: title
+        description: Título principal informado en el record OAI.
+      - name: date_issued
+        description: Fecha de publicación informada en el record OAI antes de validar su rango.
       - name: valid_date_issued
         description: Indica si la fecha de publicación cumple las reglas de validez del modelo OAI.
         data_tests: [not_null]
+      - name: publication_date
+        description: Fecha de publicación cuando la fecha informada es válida.
+      - name: publication_year
+        description: Año derivado de la fecha de publicación válida.
       - name: extract_date
         description: Fecha en que el registro fue recuperado mediante OAI-PMH.
         data_tests: [not_null]
@@ -51,8 +51,46 @@ models:
         description: Indica si el tipo de recurso representa al menos el 0,5 % del corpus completo.
         data_tests: [not_null]
       - name: access_right
-        description: Condición de acceso normalizada en español.
+        description: Condición de acceso normalizada en español mediante COAR Access Rights.
+      - name: access_right_uri
+        description: URI COAR de la condición de acceso normalizada.
       - name: dc_identifier_uri
         description: URI institucional de la publicación en CONICET Digital.
       - name: doi
         description: DOI principal de la publicación, cuando está disponible.
+      - name: subject_area
+        description: Área temática institucional informada para el record OAI.
+      - name: subject_subarea
+        description: Subárea temática institucional informada para el record OAI.
+      - name: publication_count
+        description: Medida aditiva unitaria para contar records del corpus.
+        data_tests: [not_null]
+    data_tests:
+      - dbt_utils.equal_rowcount:
+          compare_model: ref('fct_conicet_oai_record_publication')
+      - dbt_utils.expression_is_true:
+          name: conicet_oai_publication_date_is_consistent
+          expression: >
+            (valid_date_issued
+              and publication_date = date_issued
+              and publication_year = extract(year from date_issued)::integer)
+            or (not valid_date_issued
+              and publication_date is null
+              and publication_year is null)
+      - dbt_utils.expression_is_true:
+          name: conicet_oai_resource_type_group_is_consistent
+          expression: >
+            (resource_type_uri is null
+              and resource_type_group = 'SIN TIPO NORMALIZADO'
+              and not is_main_resource_type)
+            or (resource_type_uri is not null
+              and resource_type_share_pct >= 0.5
+              and resource_type_group = resource_type
+              and is_main_resource_type)
+            or (resource_type_uri is not null
+              and resource_type_share_pct < 0.5
+              and resource_type_group = 'OTRAS TIPOLOGÍAS'
+              and not is_main_resource_type)
+      - dbt_utils.expression_is_true:
+          name: conicet_oai_publication_count_is_unitary
+          expression: "publication_count = 1"

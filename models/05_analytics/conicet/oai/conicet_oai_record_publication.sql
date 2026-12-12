@@ -5,7 +5,7 @@
 
 {% set main_resource_type_share_threshold_pct = 0.5 %}
 
--- ¿Qué records componen el universo OAI de CONICET Digital?
+-- ¿Qué records componen el corpus OAI de CONICET Digital?
 WITH base AS (
     SELECT
         record_hk,
@@ -13,14 +13,23 @@ WITH base AS (
         title,
         date_issued,
         valid_date_issued,
+        CASE
+            WHEN valid_date_issued THEN date_issued
+        END AS publication_date,
+        CASE
+            WHEN valid_date_issued
+                THEN EXTRACT(YEAR FROM date_issued)::integer
+        END AS publication_year,
         extract_datetime::date AS extract_date,
         resource_type_label_es AS resource_type,
         resource_type_uri,
         access_right_label_es AS access_right,
+        access_right_uri,
         dc_identifier_uri,
         dc_relation_doi AS doi,
         subject_area,
-        subject_subarea
+        subject_subarea,
+        1::integer AS publication_count
     FROM {{ ref('fct_conicet_oai_record_publication') }}
 ),
 
@@ -64,10 +73,26 @@ resource_type_classification AS (
     FROM resource_type_with_share
 ),
 
--- ¿Qué atributos quedan disponibles para analizar cada record OAI de CONICET Digital?
+-- ¿Qué atributos de cada record OAI se cargan en el esquema analytics_conicet?
 final AS (
     SELECT
-        base.*,
+        base.record_hk,
+        base.record_id,
+        base.title,
+        base.date_issued,
+        base.valid_date_issued,
+        base.publication_date,
+        base.publication_year,
+        base.extract_date,
+        base.resource_type,
+        base.resource_type_uri,
+        base.access_right,
+        base.access_right_uri,
+        base.dc_identifier_uri,
+        base.doi,
+        base.subject_area,
+        base.subject_subarea,
+        base.publication_count,
         classification.resource_type_share_pct,
         classification.resource_type_group,
         classification.is_main_resource_type
