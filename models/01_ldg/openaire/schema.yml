@@ -196,3 +196,34 @@ sources:
             data_tests: [not_null]
           - name: _load_datetime
             data_tests: [not_null]
+
+models:
+  - name: ldg_openaire_researchproduct__extract
+    description: >
+      Eventos de extracción asociados a los researchproducts del último lote
+      de OpenAIRE.
+      Conserva el filtro aplicado y separa la fecha de extracción de la fecha
+      de carga sin inferir una a partir de la otra.
+    config:
+      meta:
+        source_system: openaire
+        model_role: landing_extraction_event
+        grain: researchproduct_id + extract_datetime + filter
+        temporal_scope: latest_batch
+    columns:
+      - name: researchproduct_id
+        description: Identificador canónico del researchproduct en OpenAIRE.
+        data_tests: [not_null]
+      - name: _filter_param
+        description: Nombre del filtro utilizado para recuperar el researchproduct.
+        data_tests: [not_null]
+      - name: _filter_value
+        description: Valor institucional conservado para interpretar el filtro aplicado.
+        data_tests: [not_null]
+      - name: extract_datetime
+        description: >
+          Fecha y hora informada por el proceso de extracción.
+          Puede ser nula en lotes históricos que no conservaron ese atributo.
+      - name: load_datetime
+        description: Fecha y hora de carga del lote en el Data Warehouse.
+        data_tests: [not_null]

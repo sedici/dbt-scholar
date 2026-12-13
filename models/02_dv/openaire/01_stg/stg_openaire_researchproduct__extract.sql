@@ -1,29 +1,17 @@
 {{ config(materialized='view') }}
 
-{% set researchproduct_relation = source('openaire', 'researchproduct') %}
-{% if execute %}
-  {% set researchproduct_col_names = adapter.get_columns_in_relation(researchproduct_relation) | map(attribute='name') | map('lower') | list %}
-{% else %}
-  {% set researchproduct_col_names = none %}
-{% endif %}
-
-WITH raw_source AS (
+-- ¿Qué eventos de extracción recibe staging desde landing?
+WITH extraction AS (
     SELECT
-        id::text AS researchproduct_id,
-        _filter_param::text AS _filter_param,
-        _filter_value::text AS _filter_value,
-        _load_datetime::timestamp AS load_datetime,
-        {{ safe_cast(
-            researchproduct_relation,
-            '_extract_datetime',
-            'timestamp',
-            alias='extract_datetime',
-            col_names=researchproduct_col_names,
-            default_sql='_load_datetime'
-        ) }}
-    FROM {{ researchproduct_relation }}
+        researchproduct_id,
+        _filter_param,
+        _filter_value,
+        extract_datetime,
+        load_datetime
+    FROM {{ ref('ldg_openaire_researchproduct__extract') }}
 ),
 
+-- ¿Qué claves identifican el researchproduct y su evento de extracción para Data Vault?
 final AS (
     SELECT
         researchproduct_hk,
@@ -55,8 +43,9 @@ final AS (
             '!OPENAIRE' AS source,
             COALESCE(_filter_param, '') AS _filter_param_cdk,
             COALESCE(_filter_value, '') AS _filter_value_cdk
-        FROM raw_source
-    ) s
+        FROM extraction
+    ) AS prepared
 )
 
-SELECT * FROM final
+SELECT *
+FROM final

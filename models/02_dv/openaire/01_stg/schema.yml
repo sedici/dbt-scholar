@@ -3,12 +3,59 @@ version: 2
 models:
   - name: stg_openaire_researchproduct__extract
     description: >
-      Staging model for OpenAIRE research product extraction events.
-      It standardizes extraction metadata and builds `extract_cdk` to identify
-      each extracted record by entity, extraction time, and applied filter.
+      Prepara los eventos de extracción de researchproducts recibidos desde
+      landing para su carga en Data Vault.
+      Construye `extract_cdk` con el researchproduct, la fecha de extracción y
+      el filtro aplicado sin sustituir fechas ausentes.
+    config:
+      meta:
+        source_system: openaire
+        model_role: data_vault_stage
+        grain: extract_cdk
     columns:
       - name: extract_cdk
         description: >
-          Hash key for the extraction event.
-          It identifies the extracted record by research product, extraction time,
-          and filter values.
+          Clave hash del evento definido por researchproduct, fecha de
+          extracción y filtro aplicado.
+        data_tests: [not_null, unique]
+      - name: researchproduct_hk
+        description: Clave hash del researchproduct en el Data Vault de OpenAIRE.
+        data_tests: [not_null]
+      - name: researchproduct_id
+        description: Identificador canónico del researchproduct en OpenAIRE.
+        data_tests: [not_null]
+      - name: _filter_param
+        description: Nombre del filtro utilizado para recuperar el researchproduct.
+        data_tests: [not_null]
+      - name: _filter_value
+        description: Valor institucional conservado para interpretar el filtro aplicado.
+        data_tests: [not_null]
+      - name: extract_datetime
+        description: >
+          Fecha y hora informada por el proceso de extracción.
+          Puede ser nula cuando el lote de origen no conservó ese atributo.
+      - name: load_datetime
+        description: Fecha y hora de carga recibida desde landing.
+        data_tests: [not_null]
+
+  - name: sat_openaire_researchproduct__extract
+    description: >
+      Satélite multiactivo de eventos de extracción de researchproducts.
+      Conserva el filtro y las fechas técnicas de cada evento identificado por
+      `extract_cdk`.
+    config:
+      meta:
+        source_system: openaire
+        model_role: multi_active_satellite
+        grain: extract_cdk
+        temporal_scope: history
+    columns:
+      - name: extract_cdk
+        description: Clave compuesta del evento de extracción.
+        data_tests: [not_null]
+      - name: researchproduct_hk
+        description: Clave hash del researchproduct en el Data Vault de OpenAIRE.
+        data_tests: [not_null]
+      - name: load_datetime
+        description: Fecha y hora de carga del evento en el Data Vault.
+        data_tests: [not_null]

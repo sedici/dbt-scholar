@@ -237,21 +237,6 @@ models:
       - name: datasource_hk
         data_tests: [not_null]
 
-  - name: brg_openaire_researchproduct_filter_applied
-    description: >
-      Observaciones históricas de los filtros aplicados al extraer cada researchproduct.
-      Se origina en el satélite histórico de filtros y no sustituye al hecho de extracción.
-    config:
-      tags: [dm]
-    data_tests:
-      - dbt_utils.unique_combination_of_columns:
-          combination_of_columns: [researchproduct_hk, load_datetime, _filter_param, _filter_value]
-    columns:
-      - name: researchproduct_hk
-        data_tests: [not_null]
-      - name: load_datetime
-        data_tests: [not_null]
-
   - name: dim_openaire_pid
     description: Dimensión de identificadores persistentes (PIDs) de OpenAIRE (scheme + value).
     config:
