@@ -1,140 +1,155 @@
 version: 2
 
 models:
-  - name: conicet_oai_openaire_publication
+  - name: conicet_openaire_researchproduct_publication
     description: >
-      Publicaciones de CONICET Digital enriquecidas con OpenAIRE mediante una
-      correspondencia exacta entre el identificador OAI institucional y el
-      identificador original informado por OpenAIRE. Conserva una fila por
-      registro OAI, incluidos aquellos sin una correspondencia única.
-    data_tests:
-      - dbt_utils.equal_rowcount:
-          compare_model: ref('conicet_oai_record_publication')
-      - dbt_utils.expression_is_true:
-          name: conicet_oai_openaire_match_status_is_consistent
-          expression: >
-            (openaire_match_count = 0
-              and match_status = 'SIN CORRESPONDENCIA EXACTA'
-              and not matched_by_unique_original_id)
-            or (openaire_match_count = 1
-              and match_status = 'CON CORRESPONDENCIA ÚNICA'
-              and matched_by_unique_original_id
-              and openaire_researchproduct_id is not null)
-            or (openaire_match_count > 1
-              and match_status = 'CORRESPONDENCIA AMBIGUA'
-              and not matched_by_unique_original_id)
-      - dbt_utils.expression_is_true:
-          name: conicet_oai_openaire_citation_count_is_nonnegative
-          expression: "openaire_citation_count is null or openaire_citation_count >= 0"
-      - dbt_utils.expression_is_true:
-          name: conicet_oai_openaire_citation_status_is_consistent
-          expression: >
-            (not matched_by_unique_original_id
-              and openaire_citation_status = 'SIN CORRESPONDENCIA ÚNICA'
-              and not has_openaire_citation_data)
-            or (matched_by_unique_original_id
-              and openaire_citation_count is null
-              and openaire_citation_status = 'SIN DATOS DE CITAS'
-              and not has_openaire_citation_data)
-            or (matched_by_unique_original_id
-              and openaire_citation_count = 0
-              and openaire_citation_status = 'SIN CITAS REGISTRADAS'
-              and has_openaire_citation_data)
-            or (matched_by_unique_original_id
-              and openaire_citation_count > 0
-              and openaire_citation_status = 'CON CITAS REGISTRADAS'
-              and has_openaire_citation_data)
-      - dbt_utils.expression_is_true:
-          name: conicet_oai_openaire_additive_measures_are_consistent
-          expression: >
-            publication_count = 1
-            and matched_publication_count between 0 and publication_count
-            and publication_with_citation_data_count
-              between 0 and matched_publication_count
-            and cited_publication_count
-              between 0 and publication_with_citation_data_count
+      Dataset analítico de researchproducts recuperados de OpenAIRE mediante
+      `relOrganizationId` para el ROR de CONICET.
+      Conserva una fila por researchproduct y utiliza la fecha de publicación
+      informada por OpenAIRE sin delimitar el corpus mediante records OAI.
+    config:
+      meta:
+        organization: conicet
+        source_system: openaire
+        model_role: analytical_base
+        grain: researchproduct_id
+        temporal_scope: latest_observation
     columns:
-      - name: record_id
-        description: Identificador OAI del registro en CONICET Digital.
+      - name: researchproduct_hk
+        description: Clave técnica del researchproduct, conservada para integrar otros modelos de OpenAIRE.
         data_tests:
           - not_null
           - unique
           - relationships:
-              to: ref('conicet_oai_record_publication')
-              field: record_id
-      - name: institutional_uri
-        description: URI de la publicación en CONICET Digital.
+              to: ref('fct_conicet_openaire_researchproduct_publication')
+              field: researchproduct_hk
+      - name: researchproduct_id
+        description: Identificador canónico del researchproduct en OpenAIRE.
+        data_tests: [not_null, unique]
+      - name: organization_ror
+        description: ROR de CONICET utilizado para resolver el filtro institucional de OpenAIRE.
+        data_tests:
+          - not_null
+          - accepted_values:
+              values: ['https://ror.org/03cqe8w59']
+      - name: conicet_first_extract_datetime
+        description: Primera fecha y hora de extracción observada para el researchproduct en el corpus institucional.
+      - name: conicet_last_extract_datetime
+        description: Última fecha y hora de extracción observada para el researchproduct en el corpus institucional.
+      - name: conicet_first_load_datetime
+        description: Primera fecha y hora de carga observada para el researchproduct en el corpus institucional.
+        data_tests: [not_null]
+      - name: conicet_last_load_datetime
+        description: Última fecha y hora de carga observada para el researchproduct en el corpus institucional.
+        data_tests: [not_null]
       - name: publication_date
-        description: Fecha de publicación cuando cumple las reglas de validez del modelo OAI.
-      - name: resource_type
-        description: Tipo de recurso normalizado a partir del registro OAI institucional.
-      - name: resource_type_group
-        description: Agrupación analítica del tipo de recurso para su presentación.
+        description: Fecha que OpenAIRE informa para el evento de publicación del researchproduct.
+      - name: publication_year
+        description: Año derivado de la fecha de publicación informada por OpenAIRE.
+      - name: embargo_end_date
+        description: Fecha de finalización del embargo informada por OpenAIRE.
+      - name: researchproduct_type
+        description: Tipo principal del researchproduct informado por OpenAIRE.
+      - name: researchproduct_type_uri
+        description: URI del vocabulario asociada al tipo principal del researchproduct.
+      - name: main_title
+        description: Título principal del researchproduct informado por OpenAIRE.
+      - name: language_code
+        description: Código del idioma informado por OpenAIRE.
+      - name: language_label
+        description: Etiqueta del idioma informado por OpenAIRE.
+      - name: publisher
+        description: Editor informado por OpenAIRE.
+      - name: access_right
+        description: Mejor condición de acceso informada por OpenAIRE.
+      - name: access_right_uri
+        description: URI de la condición de acceso informada por OpenAIRE.
+      - name: publicly_funded
+        description: Indica si OpenAIRE identifica financiamiento público para el researchproduct.
+      - name: is_green
+        description: Indica si OpenAIRE clasifica el acceso abierto del researchproduct como vía verde.
+      - name: is_in_diamond_journal
+        description: Indica si OpenAIRE relaciona el researchproduct con una revista diamante.
+      - name: downloads
+        description: Cantidad de descargas informada por OpenAIRE.
+      - name: views
+        description: Cantidad de vistas informada por OpenAIRE.
+      - name: citation_class
+        description: Clase de citación calculada por OpenAIRE.
+      - name: citation_count
+        description: Cantidad de citas informada por OpenAIRE.
+      - name: impulse
+        description: Indicador de impulso calculado por OpenAIRE.
+      - name: impulse_class
+        description: Clase del indicador de impulso calculada por OpenAIRE.
+      - name: influence
+        description: Indicador de influencia calculado por OpenAIRE.
+      - name: influence_class
+        description: Clase del indicador de influencia calculada por OpenAIRE.
+      - name: popularity
+        description: Indicador de popularidad calculado por OpenAIRE.
+      - name: popularity_class
+        description: Clase del indicador de popularidad calculada por OpenAIRE.
+      - name: has_publication_date
+        description: Indica si OpenAIRE informa una fecha para el evento de publicación.
         data_tests: [not_null]
-      - name: subject_area
-        description: Área temática informada por el registro OAI de CONICET Digital.
-      - name: match_status
-        description: Estado de la correspondencia exacta con OpenAIRE.
-        data_tests:
-          - not_null
-          - accepted_values:
-              values:
-                - CON CORRESPONDENCIA ÚNICA
-                - CORRESPONDENCIA AMBIGUA
-                - SIN CORRESPONDENCIA EXACTA
-      - name: matched_by_unique_original_id
-        description: >
-          Indica si el identificador OAI institucional resolvió un único producto
-          de investigación en OpenAIRE.
-        data_tests: [not_null]
-      - name: openaire_match_count
-        description: Cantidad de productos OpenAIRE encontrados por identificador original exacto.
-        data_tests: [not_null]
-      - name: openaire_match_rule
-        description: Regla que produjo la correspondencia; actualmente `original_id_exact`.
-      - name: openaire_original_id
-        description: Identificador original mediante el cual OpenAIRE referencia el registro OAI.
-      - name: openaire_researchproduct_id
-        description: Identificador canónico del producto de investigación en OpenAIRE.
-      - name: openaire_first_load_datetime
-        description: Primera fecha y hora de incorporación del producto OpenAIRE al DW.
-      - name: openaire_last_load_datetime
-        description: Última fecha y hora de incorporación observada para el producto OpenAIRE en el DW.
-      - name: openaire_load_date
-        description: >
-          Fecha de la última incorporación observada del producto OpenAIRE al DW.
-      - name: has_openaire_citation_data
-        description: Indica si OpenAIRE informó un recuento de citas para el producto relacionado.
-        data_tests: [not_null]
-      - name: openaire_citation_status
-        description: >
-          Clasifica cada publicación según su correspondencia con OpenAIRE, la
-          disponibilidad del recuento de citas y la existencia de citas registradas.
-        data_tests:
-          - not_null
-          - accepted_values:
-              values:
-                - SIN CORRESPONDENCIA ÚNICA
-                - SIN DATOS DE CITAS
-                - SIN CITAS REGISTRADAS
-                - CON CITAS REGISTRADAS
+      - name: has_arxiv
+        description: Indica si el researchproduct posee al menos un identificador arXiv.
+      - name: has_single_arxiv
+        description: Indica si el researchproduct posee exactamente un identificador arXiv.
+      - name: arxiv_count
+        description: Cantidad de identificadores arXiv distintos relacionados con el researchproduct.
+      - name: has_doi
+        description: Indica si el researchproduct posee al menos un DOI normalizado.
+      - name: has_single_doi
+        description: Indica si el researchproduct posee exactamente un DOI normalizado.
+      - name: doi_count
+        description: Cantidad de DOI normalizados distintos relacionados con el researchproduct.
+      - name: has_handle
+        description: Indica si el researchproduct posee al menos un identificador Handle.
+      - name: has_single_handle
+        description: Indica si el researchproduct posee exactamente un identificador Handle.
+      - name: handle_count
+        description: Cantidad de identificadores Handle distintos relacionados con el researchproduct.
+      - name: has_mag
+        description: Indica si el researchproduct posee al menos un identificador MAG.
+      - name: has_single_mag
+        description: Indica si el researchproduct posee exactamente un identificador MAG.
+      - name: mag_count
+        description: Cantidad de identificadores MAG distintos relacionados con el researchproduct.
+      - name: has_pmb
+        description: Indica si el researchproduct posee al menos un identificador PMB.
+      - name: has_single_pmb
+        description: Indica si el researchproduct posee exactamente un identificador PMB.
+      - name: pmb_count
+        description: Cantidad de identificadores PMB distintos relacionados con el researchproduct.
+      - name: has_pmc
+        description: Indica si el researchproduct posee al menos un identificador PMC.
+      - name: has_single_pmc
+        description: Indica si el researchproduct posee exactamente un identificador PMC.
+      - name: pmc_count
+        description: Cantidad de identificadores PMC distintos relacionados con el researchproduct.
+      - name: has_pmid
+        description: Indica si el researchproduct posee al menos un identificador PMID.
+      - name: has_single_pmid
+        description: Indica si el researchproduct posee exactamente un identificador PMID.
+      - name: pmid_count
+        description: Cantidad de identificadores PMID distintos relacionados con el researchproduct.
       - name: publication_count
-        description: Medida aditiva unitaria para contar publicaciones OAI.
+        description: Medida aditiva unitaria para contar publicaciones de researchproducts.
         data_tests: [not_null]
-      - name: matched_publication_count
-        description: >
-          Medida aditiva que vale uno cuando la publicación posee una
-          correspondencia única con OpenAIRE y cero en los demás casos.
-        data_tests: [not_null]
-      - name: publication_with_citation_data_count
-        description: >
-          Medida aditiva que vale uno cuando OpenAIRE informó un recuento de
-          citas para la publicación vinculada y cero en los demás casos.
-        data_tests: [not_null]
-      - name: cited_publication_count
-        description: >
-          Medida aditiva que vale uno cuando OpenAIRE informó al menos una cita
-          para la publicación vinculada y cero en los demás casos.
-        data_tests: [not_null]
-      - name: openaire_citation_count
-        description: Recuento de citas informado por OpenAIRE para el producto vinculado.
+    data_tests:
+      - dbt_utils.equal_rowcount:
+          compare_model: ref('fct_conicet_openaire_researchproduct_publication')
+      - dbt_utils.expression_is_true:
+          name: conicet_openaire_publication_date_is_consistent
+          expression: >
+            (has_publication_date
+              and publication_date is not null
+              and publication_year = extract(year from publication_date)::integer)
+            or (not has_publication_date
+              and publication_date is null
+              and publication_year is null)
+      - dbt_utils.expression_is_true:
+          name: conicet_openaire_publication_count_is_unitary
+          expression: "publication_count = 1"

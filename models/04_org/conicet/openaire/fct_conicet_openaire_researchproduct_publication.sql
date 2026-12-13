@@ -1,7 +1,8 @@
--- ¿Qué researchproducts fueron observados en extracciones por el ROR de CONICET?
-WITH conicet_extract AS (
+-- ¿Qué researchproducts se recuperaron mediante relOrganizationId para el ROR de CONICET?
+WITH conicet_extraction AS (
     SELECT
         researchproduct_hk,
+        _filter_value AS organization_ror,
         MIN(extract_datetime) AS conicet_first_extract_datetime,
         MAX(extract_datetime) AS conicet_last_extract_datetime,
         MIN(load_datetime) AS conicet_first_load_datetime,
@@ -9,81 +10,80 @@ WITH conicet_extract AS (
     FROM {{ ref('fct_openaire_researchproduct_extraction') }}
     WHERE _filter_param = 'relOrganizationId'
       AND _filter_value = 'https://ror.org/03cqe8w59'
-    GROUP BY researchproduct_hk
+    GROUP BY researchproduct_hk, _filter_value
 ),
 
--- ¿Qué atributos de los researchproducts recuperados de OpenAIRE mediante
--- el ROR de CONICET se exponen para su análisis?
+-- ¿Qué hecho de publicación de cada researchproduct del corpus institucional se carga en dm_conicet?
 final AS (
-    SELECT 
+    SELECT
         fct.researchproduct_hk,
         fct.researchproduct_id,
-        conicet_first_extract_datetime,
-        conicet_last_extract_datetime,
-        conicet_first_load_datetime,
-        conicet_last_load_datetime,
-        'https://ror.org/03cqe8w59' AS relOrganizationId,
+        conicet_extraction.organization_ror,
+        conicet_extraction.conicet_first_extract_datetime,
+        conicet_extraction.conicet_last_extract_datetime,
+        conicet_extraction.conicet_first_load_datetime,
+        conicet_extraction.conicet_last_load_datetime,
 
-        publication_date,
-        embargo_end_date,
-        type,
-        main_title,
-        language_code,
-        language_label,
-        publisher,
+        fct.publication_date,
+        fct.embargo_end_date,
+        fct.type,
+        fct.type_uri,
+        fct.main_title,
+        fct.language_code,
+        fct.language_label,
+        fct.publisher,
 
-        best_access_right,
-        best_access_right_uri,
-        publicly_funded,
-        is_green,
-        is_in_diamond_journal,
-        
-        downloads,
-        views,
-        
-        citation_class,
-        citation_count,
-        impulse,
-        impulse_class,
-        influence,
-        influence_class,
-        popularity,
-        popularity_class,
+        fct.best_access_right,
+        fct.best_access_right_uri,
+        fct.publicly_funded,
+        fct.is_green,
+        fct.is_in_diamond_journal,
 
-        has_publication_date,
+        fct.downloads,
+        fct.views,
 
-        has_arxiv,
-        has_single_arxiv,
-        arxiv_count,
+        fct.citation_class,
+        fct.citation_count,
+        fct.impulse,
+        fct.impulse_class,
+        fct.influence,
+        fct.influence_class,
+        fct.popularity,
+        fct.popularity_class,
 
-        has_doi,
-        has_single_doi,
-        doi_count,
+        fct.has_publication_date,
 
-        has_handle,
-        has_single_handle,
-        handle_count,
+        fct.has_arxiv,
+        fct.has_single_arxiv,
+        fct.arxiv_count,
 
-        has_mag,
-        has_single_mag,
-        mag_count,
+        fct.has_doi,
+        fct.has_single_doi,
+        fct.doi_count,
 
-        has_pmb,
-        has_single_pmb,
-        pmb_count,
+        fct.has_handle,
+        fct.has_single_handle,
+        fct.handle_count,
 
-        has_pmc,
-        has_single_pmc,
-        pmc_count,
+        fct.has_mag,
+        fct.has_single_mag,
+        fct.mag_count,
 
-        has_pmid,
-        has_single_pmid,
-        pmid_count
+        fct.has_pmb,
+        fct.has_single_pmb,
+        fct.pmb_count,
 
-    FROM {{ ref('fct_openaire_researchproduct_publication') }} fct
-    INNER JOIN conicet_extract USING (researchproduct_hk)
+        fct.has_pmc,
+        fct.has_single_pmc,
+        fct.pmc_count,
+
+        fct.has_pmid,
+        fct.has_single_pmid,
+        fct.pmid_count
+
+    FROM {{ ref('fct_openaire_researchproduct_publication') }} AS fct
+    INNER JOIN conicet_extraction USING (researchproduct_hk)
 )
 
 SELECT *
 FROM final
--- WHERE has_arxiv = false AND has_doi = false AND has_handle = false AND has_mag = false AND has_pmb = false AND has_pmc = false AND has_pmid = false

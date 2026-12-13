@@ -3,19 +3,21 @@ version: 2
 models:
   - name: fct_conicet_openaire_researchproduct_publication
     description: >
-      Subconjunto institucional CONICET del hecho de publicaciones OpenAIRE, filtrado por organización
-      (ROR) aplicada durante la extracción para construir un subconjunto reproducible.
+      Subconjunto institucional de researchproducts recuperados de OpenAIRE
+      mediante `relOrganizationId` para el ROR de CONICET.
+      Conserva una fila por researchproduct y combina la observación vigente
+      de su publicación con sus primeras y últimas extracciones y cargas.
     config:
       tags: [conicet, dm]
-    data_tests:
-      - dbt_utils.expression_is_true:
-          name: conicet_openaire_rel_organization_ror_format
-          expression: "trim(relOrganizationId) ~ '^https?://ror[.]org/[0-9a-z]{9}/?$'"
-          config:
-            alias: conicet_openaire_rel_organization_ror_format
+      meta:
+        organization: conicet
+        source_system: openaire
+        model_role: institutional_fact
+        grain: researchproduct_id
+        temporal_scope: latest_observation
     columns:
       - name: researchproduct_hk
-        description: Clave hash del research product (PK del hub).
+        description: Clave hash del researchproduct en el Data Vault de OpenAIRE.
         data_tests:
           - not_null
           - unique
@@ -23,20 +25,33 @@ models:
               to: ref('dim_openaire_researchproduct')
               field: researchproduct_hk
       - name: researchproduct_id
-        description: Identificador canónico de OpenAIRE.
+        description: Identificador canónico del researchproduct en OpenAIRE.
         data_tests:
           - not_null
           - unique
+      - name: organization_ror
+        description: ROR de CONICET utilizado para resolver el valor de `relOrganizationId` en la extracción.
+        data_tests:
+          - not_null
+          - accepted_values:
+              values: ['https://ror.org/03cqe8w59']
+      - name: conicet_first_extract_datetime
+        description: Primera fecha y hora de extracción observada para el researchproduct en el corpus institucional.
       - name: conicet_last_extract_datetime
         description: >
-          Última fecha/hora de extracción informada por el lote de origen. Puede
-          ser nula cuando la fuente solo conserva la fecha de carga.
+          Última fecha y hora de extracción observada para el researchproduct.
+          Puede ser nula cuando el lote solo conserva la fecha de carga.
       - name: conicet_first_load_datetime
-        description: Primera fecha/hora de carga del research product en el Data Warehouse.
+        description: Primera fecha y hora de carga observada para el researchproduct en el corpus institucional.
         data_tests: [not_null]
       - name: conicet_last_load_datetime
-        description: Última fecha/hora de carga del research product en el Data Warehouse.
+        description: Última fecha y hora de carga observada para el researchproduct en el corpus institucional.
         data_tests: [not_null]
-      - name: relOrganizationId
-        description: Identificador ROR (URL) utilizado para filtrar el subconjunto institucional CONICET.
-        data_tests: [not_null]
+      - name: publication_date
+        description: Fecha que OpenAIRE informa para el evento de publicación del researchproduct.
+      - name: type
+        description: Tipo principal del researchproduct informado por OpenAIRE.
+      - name: type_uri
+        description: URI del vocabulario asociada al tipo principal del researchproduct.
+      - name: main_title
+        description: Título principal del researchproduct informado por OpenAIRE.

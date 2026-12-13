@@ -1,0 +1,170 @@
+version: 2
+
+models:
+  - name: conicet_oai_record_openaire_enrichment
+    description: >
+      Dataset analítico de records OAI de CONICET Digital enriquecidos con
+      OpenAIRE mediante la correspondencia exacta entre el identificador OAI
+      institucional y el identificador original de un researchproduct.
+      Conserva una fila por record OAI, incluso sin correspondencia única.
+    config:
+      meta:
+        organization: conicet
+        source_systems: [oai, openaire]
+        model_role: analytical_enrichment
+        grain: record_id
+        temporal_scope: latest_observation
+    columns:
+      - name: record_id
+        description: Identificador del record en el repositorio OAI de CONICET Digital.
+        data_tests:
+          - not_null
+          - unique
+          - relationships:
+              to: ref('conicet_oai_record_publication')
+              field: record_id
+      - name: title
+        description: Título principal informado en el record OAI.
+      - name: publication_date
+        description: Fecha de publicación cuando cumple las reglas de validez del modelo OAI.
+      - name: resource_type
+        description: Tipo de recurso normalizado a partir del record OAI institucional.
+      - name: resource_type_group
+        description: Agrupación analítica del tipo de recurso para su presentación.
+        data_tests: [not_null]
+      - name: access_right
+        description: Condición de acceso normalizada a partir del record OAI institucional.
+      - name: institutional_uri
+        description: URI del record en CONICET Digital.
+      - name: doi
+        description: DOI principal informado por CONICET Digital, cuando está disponible.
+      - name: subject_area
+        description: Área temática informada en el record OAI de CONICET Digital.
+      - name: subject_subarea
+        description: Subárea temática informada en el record OAI de CONICET Digital.
+      - name: match_status
+        description: Estado de la correspondencia exacta con OpenAIRE.
+        data_tests:
+          - not_null
+          - accepted_values:
+              values:
+                - CON CORRESPONDENCIA ÚNICA
+                - CORRESPONDENCIA AMBIGUA
+                - SIN CORRESPONDENCIA EXACTA
+      - name: matched_by_unique_original_id
+        description: >
+          Indica si el identificador OAI institucional resolvió un único
+          researchproduct de OpenAIRE.
+        data_tests: [not_null]
+      - name: openaire_match_count
+        description: >
+          Cantidad de researchproducts de OpenAIRE que comparten el
+          identificador original exacto del record OAI.
+        data_tests: [not_null]
+      - name: openaire_match_rule
+        description: Regla que produjo la correspondencia por identificador original.
+      - name: openaire_original_id
+        description: Identificador original con el que OpenAIRE referencia el record OAI.
+      - name: openaire_researchproduct_id
+        description: Identificador canónico del researchproduct en OpenAIRE.
+      - name: openaire_first_load_datetime
+        description: Primera fecha y hora de carga observada para el researchproduct.
+      - name: openaire_last_load_datetime
+        description: Última fecha y hora de carga observada para el researchproduct.
+      - name: openaire_load_date
+        description: Fecha de la última carga observada para el researchproduct.
+      - name: openaire_access_right
+        description: Mejor condición de acceso informada por OpenAIRE para el researchproduct.
+      - name: openaire_access_right_uri
+        description: URI de la condición de acceso informada por OpenAIRE.
+      - name: openaire_citation_class
+        description: Clase de citación calculada por OpenAIRE para el researchproduct.
+      - name: has_openaire_citation_data
+        description: Indica si OpenAIRE informó un recuento de citas para el researchproduct.
+        data_tests: [not_null]
+      - name: openaire_citation_status
+        description: >
+          Clasifica el record según su correspondencia con OpenAIRE, la
+          disponibilidad del recuento de citas y la existencia de citas.
+        data_tests:
+          - not_null
+          - accepted_values:
+              values:
+                - SIN CORRESPONDENCIA ÚNICA
+                - SIN DATOS DE CITAS
+                - SIN CITAS REGISTRADAS
+                - CON CITAS REGISTRADAS
+      - name: publication_count
+        description: Medida aditiva unitaria para contar records OAI.
+        data_tests: [not_null]
+      - name: matched_publication_count
+        description: >
+          Medida aditiva que vale uno cuando el record posee una
+          correspondencia única con OpenAIRE y cero en los demás casos.
+        data_tests: [not_null]
+      - name: publication_with_citation_data_count
+        description: >
+          Medida aditiva que vale uno cuando OpenAIRE informó un recuento de
+          citas para el researchproduct y cero en los demás casos.
+        data_tests: [not_null]
+      - name: cited_publication_count
+        description: >
+          Medida aditiva que vale uno cuando OpenAIRE informó al menos una
+          cita para el researchproduct y cero en los demás casos.
+        data_tests: [not_null]
+      - name: openaire_citation_count
+        description: Recuento de citas informado por OpenAIRE para el researchproduct.
+    data_tests:
+      - dbt_utils.equal_rowcount:
+          compare_model: ref('conicet_oai_record_publication')
+      - dbt_utils.expression_is_true:
+          name: conicet_oai_record_openaire_match_status_is_consistent
+          expression: >
+            (openaire_match_count = 0
+              and match_status = 'SIN CORRESPONDENCIA EXACTA'
+              and not matched_by_unique_original_id
+              and openaire_match_rule is null
+              and openaire_original_id is null
+              and openaire_researchproduct_id is null)
+            or (openaire_match_count = 1
+              and match_status = 'CON CORRESPONDENCIA ÚNICA'
+              and matched_by_unique_original_id
+              and openaire_match_rule = 'original_id_exact'
+              and openaire_original_id = record_id
+              and openaire_researchproduct_id is not null)
+            or (openaire_match_count > 1
+              and match_status = 'CORRESPONDENCIA AMBIGUA'
+              and not matched_by_unique_original_id
+              and openaire_match_rule = 'original_id_exact'
+              and openaire_original_id = record_id
+              and openaire_researchproduct_id is null)
+      - dbt_utils.expression_is_true:
+          name: conicet_oai_record_openaire_citation_count_is_nonnegative
+          expression: "openaire_citation_count is null or openaire_citation_count >= 0"
+      - dbt_utils.expression_is_true:
+          name: conicet_oai_record_openaire_citation_status_is_consistent
+          expression: >
+            (not matched_by_unique_original_id
+              and openaire_citation_status = 'SIN CORRESPONDENCIA ÚNICA'
+              and not has_openaire_citation_data)
+            or (matched_by_unique_original_id
+              and openaire_citation_count is null
+              and openaire_citation_status = 'SIN DATOS DE CITAS'
+              and not has_openaire_citation_data)
+            or (matched_by_unique_original_id
+              and openaire_citation_count = 0
+              and openaire_citation_status = 'SIN CITAS REGISTRADAS'
+              and has_openaire_citation_data)
+            or (matched_by_unique_original_id
+              and openaire_citation_count > 0
+              and openaire_citation_status = 'CON CITAS REGISTRADAS'
+              and has_openaire_citation_data)
+      - dbt_utils.expression_is_true:
+          name: conicet_oai_record_openaire_additive_measures_are_consistent
+          expression: >
+            publication_count = 1
+            and matched_publication_count between 0 and publication_count
+            and publication_with_citation_data_count
+              between 0 and matched_publication_count
+            and cited_publication_count
+              between 0 and publication_with_citation_data_count
